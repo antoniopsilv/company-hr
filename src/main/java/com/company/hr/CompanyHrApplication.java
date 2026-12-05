@@ -8,10 +8,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 
 
 
-@SpringBootApplication(exclude = {
-	    DataSourceAutoConfiguration.class,
-	    HibernateJpaAutoConfiguration.class
-	})
+@SpringBootApplication
 public class CompanyHrApplication {
 
 	public static void main(String[] args) {
