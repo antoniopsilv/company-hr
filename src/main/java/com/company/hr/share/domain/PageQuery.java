@@ -7,10 +7,10 @@ public record PageQuery(int page, int size) {
 
     public PageQuery {
         if (page < 0) {
-            throw new DomainException("PAGE_INVALID", "Página deve ser maior ou igual a zero");
+            throw new InvalidPageException("PAGE_INVALID", "Página deve ser maior ou igual a zero");
         }
         if (size < 1 || size > MAX_SIZE) {
-            throw new DomainException("PAGE_SIZE_INVALID", "Tamanho deve estar entre 1 e " + MAX_SIZE);
+            throw new InvalidPageException("PAGE_SIZE_INVALID", "Tamanho deve estar entre 1 e " + MAX_SIZE);
         }
     }
 }

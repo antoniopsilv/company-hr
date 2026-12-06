@@ -34,7 +34,7 @@ Build e testes (Windows PowerShell):
 
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: ainda indisponível fora dos testes (sem endpoints REST até a T09). Persistência (T03), outbox (T04) e relay Kafka (T07) já existem; para rodar o relay é preciso PostgreSQL e Kafka (T10 traz o `docker compose`).
+Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localhost` (o `docker-compose.yaml` da raiz sobe os dois; T10 traz a aplicação no compose): `docker compose up -d` e `.\mvnw.cmd spring-boot:run`. Swagger: `http://localhost:8080/swagger-ui.html`.
 
 ## Testes
 
@@ -53,7 +53,7 @@ Engenharia com agentes (SDD + TDD + RDD) em `infra/ai/`. Índice: `infra/ai/READ
 
 ## API: departamentos (REQ-01, AC-01)
 
-Criação de departamento. O endpoint HTTP é entregue na T09; o contrato abaixo já é o alvo dos testes.
+Criação de departamento (T09).
 
 ```
 POST /api/v1/departments
@@ -64,14 +64,14 @@ Location: /api/v1/departments/{id}
 ```
 
 Regras:
-- `name` obrigatório, sem espaços nas pontas, até 120 caracteres.
-- `costCenterCode` obrigatório, até 30 caracteres.
+- `name` obrigatório (ausente ou em branco: 400), sem espaços nas pontas, até 120 caracteres (excesso: 422).
+- `costCenterCode` obrigatório (ausente ou em branco: 400), até 30 caracteres (excesso: 422).
 - Nome já cadastrado: 409 (`DEPARTMENT_NAME_ALREADY_IN_USE`).
 - Dados inválidos: 422 (`DomainException`).
 
 ## API: cargos (REQ-02)
 
-Criação de cargo. O endpoint HTTP é entregue na T09; o contrato abaixo já é o alvo dos testes.
+Criação de cargo (T09).
 
 ```
 POST /api/v1/positions
@@ -82,13 +82,13 @@ Location: /api/v1/positions/{id}
 ```
 
 Regras:
-- `title` obrigatório, sem espaços nas pontas, até 120 caracteres.
-- `level` obrigatório: `JUNIOR`, `PLENO` ou `SENIOR` (aceita minúsculas).
+- `title` obrigatório (ausente ou em branco: 400), sem espaços nas pontas, até 120 caracteres (excesso: 422).
+- `level` obrigatório (ausente ou em branco: 400): `JUNIOR`, `PLENO` ou `SENIOR` (aceita minúsculas); valor desconhecido: 422.
 - Dados inválidos: 422 (`DomainException`).
 
 ## API: colaboradores (REQ-03, REQ-07, REQ-08, REQ-10)
 
-Criação de colaborador. O endpoint HTTP é entregue na T09; o caso de uso (`CreateEmployeeUseCase`) e o contrato abaixo já são cobertos por testes.
+Criação de colaborador (T09).
 
 ```
 POST /api/v1/employees
@@ -99,7 +99,7 @@ Location: /api/v1/employees/{id}
 ```
 
 Regras:
-- `name` obrigatório, até 150 caracteres. `email` obrigatório, formato válido, normalizado em minúsculas (AC-10).
+- `name`, `email`, `departmentId` e `positionId` obrigatórios (ausentes ou em branco: 400, AC-08). `name` até 150 caracteres. `email` com formato válido, normalizado em minúsculas (AC-10).
 - O colaborador nasce com `status=ACTIVE` e `createdAt` vindo do relógio injetado (REQ-07, AC-09).
 - E-mail já cadastrado, inclusive com outra caixa: 409 (`EMPLOYEE_EMAIL_ALREADY_IN_USE`) (AC-02).
 - `departmentId` ou `positionId` inexistente: 422 (`DEPARTMENT_NOT_FOUND`, `POSITION_NOT_FOUND`) (AC-02).
@@ -108,7 +108,7 @@ Regras:
 
 ## API: inativar, listar e buscar colaboradores (REQ-04, REQ-05, REQ-06, REQ-09, REQ-11)
 
-Os endpoints HTTP são entregues na T09; os casos de uso (`InactivateEmployeeUseCase`, `ListEmployeesUseCase`, `SearchEmployeesUseCase`) e o contrato abaixo já são cobertos por testes.
+Endpoints entregues na T09.
 
 ```
 GET    /api/v1/employees?page=0&size=20          -> 200 {content, page, size, totalElements}

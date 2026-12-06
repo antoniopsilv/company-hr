@@ -1,9 +1,9 @@
 package com.company.hr.employee.application.exception;
 
 import com.company.hr.employee.domain.EmployeeId;
-import com.company.hr.share.application.ApplicationException;
+import com.company.hr.share.application.NotFoundException;
 
-public class EmployeeNotFoundException extends ApplicationException {
+public class EmployeeNotFoundException extends NotFoundException {
 
     public static final String CODE = "EMPLOYEE_NOT_FOUND";
 
