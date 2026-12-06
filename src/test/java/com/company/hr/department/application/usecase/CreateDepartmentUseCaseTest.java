@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -53,6 +54,11 @@ class CreateDepartmentUseCaseTest {
         @Override
         public void save(Department department) {
             items.add(department);
+        }
+
+        @Override
+        public Optional<Department> findById(DepartmentId id) {
+            return items.stream().filter(d -> d.id().equals(id)).findFirst();
         }
 
         @Override

@@ -25,6 +25,8 @@ import com.company.hr.employee.domain.EmployeeId;
 import com.company.hr.employee.domain.EmployeeRepository;
 import com.company.hr.share.application.DomainEventPublisher;
 import com.company.hr.share.domain.DomainEvent;
+import com.company.hr.share.domain.PageQuery;
+import com.company.hr.share.domain.PageResult;
 
 class CreateEmployeeUseCaseTest {
 
@@ -88,6 +90,16 @@ class CreateEmployeeUseCaseTest {
         @Override
         public boolean existsByEmail(Email email) {
             return items.stream().anyMatch(e -> e.email().equals(email));
+        }
+
+        @Override
+        public PageResult<Employee> findAll(PageQuery query) {
+            throw new UnsupportedOperationException("não usado por CreateEmployeeUseCase");
+        }
+
+        @Override
+        public List<Employee> searchByDepartmentName(String departmentName) {
+            throw new UnsupportedOperationException("não usado por CreateEmployeeUseCase");
         }
     }
 

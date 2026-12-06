@@ -1,0 +1,9 @@
+package com.company.hr.department.infrastructure.persistence;
+
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface DepartmentJpaRepository extends JpaRepository<DepartmentJpaEntity, UUID> {
+    boolean existsByName(String name);
+}

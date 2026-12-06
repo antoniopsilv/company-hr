@@ -1,31 +1,22 @@
 package com.company.hr;
 
-import com.company.hr.department.domain.DepartmentRepository;
-import com.company.hr.employee.domain.EmployeeRepository;
-import com.company.hr.position.domain.PositionRepository;
 import com.company.hr.share.application.DomainEventPublisher;
+import com.company.hr.support.PostgresTestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /*
  * Valida que o contexto Spring sobe e que a fiação dos casos de uso está correta.
- * TEMPORÁRIO: as portas abaixo têm adapters previstos em tasks futuras e são mockadas até lá:
- * - EmployeeRepository, DepartmentRepository, PositionRepository: adapters JPA (T03)
+ * PostgreSQL real via Testcontainers. Adapters JPA de department, position e employee: prontos (T03).
+ * TEMPORÁRIO: a porta abaixo tem adapter previsto em task futura e é mockada até lá:
  * - DomainEventPublisher: outbox/relay (T04, T07)
- * Remover cada @MockitoBean ao implementar o respectivo adapter.
+ * Remover o @MockitoBean ao implementar o respectivo adapter.
  */
 @SpringBootTest
+@Import(PostgresTestConfig.class)
 class CompanyHrApplicationTests {
-
-	@MockitoBean
-	EmployeeRepository employeeRepository;
-
-	@MockitoBean
-	DepartmentRepository departmentRepository;
-
-	@MockitoBean
-	PositionRepository positionRepository;
 
 	@MockitoBean
 	DomainEventPublisher domainEventPublisher;

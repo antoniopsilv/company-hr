@@ -34,15 +34,15 @@ Build e testes (Windows PowerShell):
 
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: ainda indisponível. Depende dos adapters de persistência (T03) e de eventos (T04/T07); até lá o contexto Spring não sobe fora dos testes.
+Execução local: ainda indisponível. Os adapters de persistência já existem (T03), mas o evento de domínio ainda não tem publicador (outbox, T04); até lá o contexto Spring não sobe fora dos testes.
 
 ## Testes
 
 - Domínio: unitários puros (`*Test`), sem Spring.
 - Casos de uso: unitários com fakes em memória, sem Mockito.
 - Arquitetura: `ArchitectureTest`.
-- Contexto: `CompanyHrApplicationTests` (com portas mockadas temporariamente até as tasks T03 e T04).
-- Adapters: integração com Testcontainers (T03 em diante).
+- Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers; `DomainEventPublisher` mockado até T04).
+- Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
 ## Kit de IA
 
@@ -82,6 +82,22 @@ Regras:
 - `title` obrigatório, sem espaços nas pontas, até 120 caracteres.
 - `level` obrigatório: `JUNIOR`, `PLENO` ou `SENIOR` (aceita minúsculas).
 - Dados inválidos: 422 (`DomainException`).
+
+## Persistência (T03: PostgreSQL, Flyway, adapters JPA)
+
+Adapters JPA implementam as portas de domínio em `<módulo>/infrastructure/persistence` (entidade `*JpaEntity`, mapper explícito e repositório Spring Data). O schema é versionado pelo Flyway em `src/main/resources/db/migration` e validado com `ddl-auto: validate`.
+
+Comportamento coberto por testes de integração (Testcontainers, PostgreSQL 16):
+
+| Porta | Método | Comportamento |
+|---|---|---|
+| `DepartmentRepository` | `save`, `findById`, `existsByName` | Salva e busca departamento; nome é único (REQ-01, AC-01) |
+| `PositionRepository` | `save`, `findById` | Salva e busca cargo (REQ-02) |
+| `EmployeeRepository` | `save`, `findById`, `existsByEmail` | Salva e busca colaborador; e-mail já normalizado em minúsculas (REQ-03, AC-02) |
+| `EmployeeRepository` | `findAll(PageQuery)` | Lista paginada de colaboradores, ordenada por `createdAt` e `id` (REQ-04) |
+| `EmployeeRepository` | `searchByDepartmentName(name)` | Colaboradores cujo departamento tem o nome informado (REQ-05). Departamento sem colaboradores, ou inexistente: lista vazia (AC-04) |
+
+Paginação: `PageQuery(page, size)` é base zero; `PageResult` devolve `content`, `page`, `size` e `totalElements`. Os tipos ficam em `share/domain`, sem dependência de Spring.
 
 ## Endpoints, eventos e Docker
 

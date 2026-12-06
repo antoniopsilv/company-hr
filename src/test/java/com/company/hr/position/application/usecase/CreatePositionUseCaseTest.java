@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.company.hr.position.application.command.CreatePositionCommand;
 import com.company.hr.position.domain.Position;
+import com.company.hr.position.domain.PositionId;
 import com.company.hr.position.domain.PositionRepository;
 import com.company.hr.share.domain.DomainException;
 
@@ -52,6 +54,11 @@ class CreatePositionUseCaseTest {
         @Override
         public void save(Position position) {
             items.add(position);
+        }
+
+        @Override
+        public Optional<Position> findById(PositionId id) {
+            return items.stream().filter(p -> p.id().equals(id)).findFirst();
         }
     }
 }
