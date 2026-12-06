@@ -66,6 +66,23 @@ Regras:
 - Nome já cadastrado: 409 (`DEPARTMENT_NAME_ALREADY_IN_USE`).
 - Dados inválidos: 422 (`DomainException`).
 
+## API: cargos (REQ-02)
+
+Criação de cargo. O endpoint HTTP é entregue na T09; o contrato abaixo já é o alvo dos testes.
+
+```
+POST /api/v1/positions
+{"title": "Analista de RH", "level": "PLENO"}
+
+201 Created
+Location: /api/v1/positions/{id}
+```
+
+Regras:
+- `title` obrigatório, sem espaços nas pontas, até 120 caracteres.
+- `level` obrigatório: `JUNIOR`, `PLENO` ou `SENIOR` (aceita minúsculas).
+- Dados inválidos: 422 (`DomainException`).
+
 ## Endpoints, eventos e Docker
 
 Serão documentados nas tasks correspondentes (T05, T06, T07, T08, T09 e T10): exemplos de chamadas, Swagger em `/swagger-ui.html`, tópico `hr.employee.v1`, `docker compose up`.
