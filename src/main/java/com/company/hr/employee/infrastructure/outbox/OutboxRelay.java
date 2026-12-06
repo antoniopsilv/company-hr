@@ -4,6 +4,7 @@ import java.time.Clock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,18 +36,22 @@ public class OutboxRelay {
     public int relayPending() {
         int published = 0;
         for (var event : store.lockPending(batchSize)) {
-            try {
-                sender.send(topicFor(event), event.aggregateId().toString(), event.payload());
-            } catch (RuntimeException ex) {
-                // Para o lote: os seguintes dependem da ordem; tudo permanece pendente.
-                log.warn("Falha ao publicar evento; permanece pendente. eventId={} aggregateId={} causa={}",
-                        event.id(), event.aggregateId(), ex.toString());
-                break;
+            // MDC: com logging estruturado, eventId e aggregateId viram campos do JSON.
+            try (var eventId = MDC.putCloseable("eventId", event.id().toString());
+                 var aggregateId = MDC.putCloseable("aggregateId", event.aggregateId().toString())) {
+                try {
+                    sender.send(topicFor(event), event.aggregateId().toString(), event.payload());
+                } catch (RuntimeException ex) {
+                    // Para o lote: os seguintes dependem da ordem; tudo permanece pendente.
+                    log.warn("Falha ao publicar evento; permanece pendente. eventId={} aggregateId={} causa={}",
+                            event.id(), event.aggregateId(), ex.toString());
+                    break;
+                }
+                store.markPublished(event.id(), clock.instant());
+                published++;
+                log.info("Evento publicado. eventId={} aggregateId={} eventType={}",
+                        event.id(), event.aggregateId(), event.eventType());
             }
-            store.markPublished(event.id(), clock.instant());
-            published++;
-            log.info("Evento publicado. eventId={} aggregateId={} eventType={}",
-                    event.id(), event.aggregateId(), event.eventType());
         }
         return published;
     }

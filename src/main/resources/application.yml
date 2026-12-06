@@ -1,4 +1,9 @@
 
+logging:
+  structured:
+    format:
+      console: logstash
+
 spring:
   application:
     name: company-hr

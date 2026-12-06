@@ -34,7 +34,7 @@ Build e testes (Windows PowerShell):
 
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localhost` (o `docker-compose.yaml` da raiz sobe os dois; T10 traz a aplicação no compose): `docker compose up -d` e `.\mvnw.cmd spring-boot:run`. Swagger: `http://localhost:8080/swagger-ui.html`.
+Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localhost` (o `docker-compose.yaml` da raiz sobe os dois; T10 traz a aplicação no compose): `docker compose up -d postgres kafka` e `.\mvnw.cmd spring-boot:run` (ou tudo em container: `docker compose up -d --build`; ver "Docker e observabilidade"). Swagger: `http://localhost:8080/swagger-ui.html`.
 
 ## Testes
 
@@ -45,6 +45,8 @@ Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localho
 - Outbox: unitário do envelope (`EmployeeEventSerializerTest`) e integração com rollback (`EmployeeOutboxPublisherTest`, AC-05).
 - Relay: unitário com fakes (`OutboxRelayTest`) e integração com Kafka real via Testcontainers, inclusive Kafka indisponível e depois disponível (`OutboxRelayKafkaTest`, AC-07).
 - Consumidores: unitário do caso de uso e do log (`RecordEmployeeEventUseCaseTest`, `LoggingEventConsumerTest`), integração da idempotência (`JdbcEmployeeEventStoreTest`, AC-06) e E2E criar colaborador -> outbox -> Kafka -> `employee_events` (`EmployeeEventsEndToEndTest`).
+- API: `@WebMvcTest` por controller (`*ControllerTest`) e HTTP ponta a ponta com PostgreSQL real (`ApiEndToEndTest`).
+- Observabilidade: `ActuatorEndpointsTest` (health, probes, metrics, prometheus) e `StructuredLoggingTest` (log JSON com `eventId`).
 - Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
 ## Kit de IA
@@ -182,6 +184,41 @@ Mensagem malformada falha no consumidor e segue a política de erro padrão do S
 | `hr.consumers.enabled` | `true` | Liga os consumidores (os testes os desligam; só o E2E os liga) |
 | `spring.kafka.consumer.auto-offset-reset` | `earliest` | Grupo novo lê desde o início do tópico |
 
-## Endpoints e Docker
+## Docker e observabilidade (T10, NFR-01)
 
-Serão documentados nas tasks correspondentes (T05, T06, T07, T08, T09 e T10): exemplos de chamadas, Swagger em `/swagger-ui.html`, tópico `hr.employee.v1`, `docker compose up`.
+O `docker-compose.yaml` sobe PostgreSQL 16, Kafka (modo KRaft) e a aplicação (`app`, Spring profile `docker`).
+
+```powershell
+docker compose up -d --build     # tudo: API em http://localhost:8080 (Swagger: /swagger-ui.html)
+docker compose ps                # postgres, kafka e app devem ficar healthy
+docker compose down              # para (acrescente -v para apagar o volume do PostgreSQL)
+```
+
+Rodar a aplicação fora do container (só a infraestrutura no Docker):
+
+```powershell
+docker compose up -d postgres kafka
+.\mvnw.cmd spring-boot:run
+```
+
+Rede do Kafka: containers usam `kafka:29092`; o host usa `localhost:9092`. Se você já subiu o compose antes desta versão, rode `docker compose up -d` para recriar o Kafka com os dois listeners.
+
+Imagem: `Dockerfile` multi-stage (build com JDK 21 e `mvnw`, execução em JRE 21 Alpine, usuário sem privilégios, sem testes no build: os testes rodam em `mvnw verify`).
+
+### Actuator e logs
+
+- `GET /actuator/health` (e `/health/liveness`, `/health/readiness`), `/actuator/metrics`, `/actuator/prometheus` (formato Prometheus).
+- Logs em JSON (formato `logstash` do Spring Boot, `logging.structured.format.console`). Os logs de evento (relay e consumidores) trazem `eventId` e `aggregateId` como campos de topo, sem dados pessoais.
+
+## Exemplos de chamadas
+
+```powershell
+curl.exe -s -X POST http://localhost:8080/api/v1/departments -H "Content-Type: application/json" -d '{\"name\":\"RH\",\"costCenterCode\":\"CC-100\"}' -i
+curl.exe -s -X POST http://localhost:8080/api/v1/positions -H "Content-Type: application/json" -d '{\"title\":\"Analista\",\"level\":\"pleno\"}' -i
+curl.exe -s -X POST http://localhost:8080/api/v1/employees -H "Content-Type: application/json" -d '{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\",\"departmentId\":\"<id>\",\"positionId\":\"<id>\"}' -i
+curl.exe -s "http://localhost:8080/api/v1/employees?page=0&size=20"
+curl.exe -s "http://localhost:8080/api/v1/employees/search?department=RH"
+curl.exe -s -X DELETE http://localhost:8080/api/v1/employees/<id> -i
+```
+
+O `id` de cada recurso vem no cabeçalho `Location` da resposta 201. Eventos: tópico `hr.employee.v1` (ver "Eventos e Transactional Outbox").

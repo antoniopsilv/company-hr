@@ -1,0 +1,15 @@
+target/
+.git/
+.github/
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.log
+.env
+.env.*
+docs/
+infra/
+AI_USAGE.md
+AGENTS.md
