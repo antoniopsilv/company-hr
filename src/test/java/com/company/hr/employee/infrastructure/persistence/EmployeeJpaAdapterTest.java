@@ -76,6 +76,28 @@ class EmployeeJpaAdapterTest {
     }
 
     @Test
+    @DisplayName("REQ-06: Given colaborador salvo, When inativado e salvo de novo, Then o banco devolve INACTIVE")
+    void persisteInativacao() {
+        // Given
+        var departmentId = saveDepartment("RH");
+        var positionId = savePosition();
+        var employee = newEmployee("Ana Souza", "ana.inativa@example.com", departmentId, positionId, T0);
+        employees.save(employee);
+        em.flush();
+        em.clear();
+
+        // When
+        var loaded = employees.findById(employee.id()).orElseThrow();
+        loaded.inactivate(T0.plusSeconds(60));
+        employees.save(loaded);
+        em.flush();
+        em.clear();
+
+        // Then
+        assertThat(employees.findById(employee.id()).orElseThrow().status()).isEqualTo(EmployeeStatus.INACTIVE);
+    }
+
+    @Test
     @DisplayName("REQ-03: Given id inexistente, When buscado, Then devolve vazio")
     void idInexistenteDevolveVazio() {
         assertThat(employees.findById(EmployeeId.generate())).isEmpty();

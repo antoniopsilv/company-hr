@@ -104,6 +104,23 @@ Regras:
 - E-mail malformado ou dados inválidos: 422 (`DomainException`) (AC-10).
 - A criação gera `EmployeeCreatedEvent`, gravado no outbox na mesma transação (REQ-10, REQ-12).
 
+## API: inativar, listar e buscar colaboradores (REQ-04, REQ-05, REQ-06, REQ-09, REQ-11)
+
+Os endpoints HTTP são entregues na T09; os casos de uso (`InactivateEmployeeUseCase`, `ListEmployeesUseCase`, `SearchEmployeesUseCase`) e o contrato abaixo já são cobertos por testes.
+
+```
+GET    /api/v1/employees?page=0&size=20          -> 200 {content, page, size, totalElements}
+GET    /api/v1/employees/search?department=RH    -> 200 [colaboradores do departamento]
+DELETE /api/v1/employees/{id}                    -> 204 (inativa; não remove)
+```
+
+Regras:
+- Listagem paginada, base zero, ordenada por `createdAt` e `id`; `size` entre 1 e 100 (REQ-04).
+- `search` filtra pelo nome do departamento; departamento sem colaboradores ou inexistente: 200 com lista vazia (REQ-05, AC-04).
+- `search` sem `department` (ausente ou em branco): 400 (`DEPARTMENT_FILTER_REQUIRED`) (REQ-09, AC-11).
+- `DELETE` inativa (soft delete, ADR-0004) e gera `EmployeeStatusChangedEvent` ACTIVE -> INACTIVE, gravado no outbox (REQ-06, REQ-11).
+- Id inexistente: 404 (`EMPLOYEE_NOT_FOUND`). Colaborador já inativo: 204 sem novo evento (AC-03).
+
 ## Persistência (T03: PostgreSQL, Flyway, adapters JPA)
 
 Adapters JPA implementam as portas de domínio em `<módulo>/infrastructure/persistence` (entidade `*JpaEntity`, mapper explícito e repositório Spring Data). O schema é versionado pelo Flyway em `src/main/resources/db/migration` e validado com `ddl-auto: validate`.
