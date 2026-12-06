@@ -5,12 +5,32 @@ on:
     branches: [main]
   pull_request:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Varredura de segredos (gitleaks)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # gitleaks varre o histórico
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build:
+    name: Guardrails, build e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # check-migrations compara com a base do PR
 
       - uses: actions/setup-java@v4
         with:
@@ -18,12 +38,22 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Verifica seções do AI_USAGE.md
-        shell: bash
-        run: |
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            grep -qE "^## ${i}\. " AI_USAGE.md || { echo "Seção ${i} ausente em AI_USAGE.md"; exit 1; }
-          done
+      - name: Diário do kit (AI_USAGE.md com as 10 seções)
+        shell: pwsh
+        run: ./infra/ai/check-ai-usage.ps1
 
-      - name: Build and test (Testcontainers sobe Postgres e Kafka)
+      - name: Evals do kit (skills, tasks, links, IDs, evidências)
+        shell: pwsh
+        run: ./infra/ai/evals/check-kit.ps1
+
+      - name: Autoteste dos guardrails (cada guardrail falha quando deve)
+        shell: pwsh
+        run: ./infra/ai/guardrails/tests.ps1
+
+      - name: Migrations imutáveis (somente em PR)
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: ./infra/ai/guardrails/check-migrations.ps1 -Base "origin/${{ github.base_ref }}"
+
+      - name: Build e testes (ArchUnit, JaCoCo >= 80%; Testcontainers sobe Postgres e Kafka)
         run: ./mvnw -B clean verify

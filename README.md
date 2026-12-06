@@ -49,6 +49,30 @@ Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localho
 - Observabilidade: `ActuatorEndpointsTest` (health, probes, metrics, prometheus) e `StructuredLoggingTest` (log JSON com `eventId`).
 - Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
+## Qualidade e guardrails (T11)
+
+Gate de cada task e do CI: `.\mvnw.cmd clean verify` (testes, `ArchitectureTest` e cobertura de linhas >= 80%).
+
+| Guardrail | O que impede | Onde |
+|---|---|---|
+| ArchUnit: domínio sem frameworks, camadas, módulos desacoplados, `@Transactional` só em `application` | Acoplamento indevido e regra de negócio fora do lugar | `ArchitectureTest` |
+| Migration imutável | PR que altera ou apaga migration existente (só `A`, criar nova versão) | `infra/ai/guardrails/check-migrations.ps1` (CI em PR) |
+| Evals do kit | Skill, task ou doc quebrados (frontmatter, links, IDs REQ/AC, seções) e evidências fora do padrão | `infra/ai/evals/check-kit.ps1` (CI e agenda semanal) |
+| Autoteste dos guardrails | Garante que os scripts acima de fato falham quando deveriam | `infra/ai/guardrails/tests.ps1` |
+| Diário do kit | `AI_USAGE.md` sem as 10 seções | `infra/ai/check-ai-usage.ps1` (CI) |
+| Segredos | Credenciais vazadas no histórico | gitleaks no `ci.yml` |
+| Evidências | Task sem registro sanitizado | `docs/ai-sessions/` + checklist do PR (`.github/pull_request_template.md`) |
+
+Exceção documentada da regra `@Transactional`: o pacote `..infrastructure.outbox..` (ciclo do relay e publicador `MANDATORY`) tem transações técnicas do outbox; casos de uso de negócio ficam em `application`.
+
+Execução local (PowerShell 5.1 ou `pwsh`):
+
+```powershell
+powershell -File infra/ai/guardrails/tests.ps1                         # autoteste dos guardrails
+powershell -File infra/ai/guardrails/check-migrations.ps1 -Base origin/main
+powershell -File infra/ai/evals/check-kit.ps1
+```
+
 ## Kit de IA
 
 Engenharia com agentes (SDD + TDD + RDD) em `infra/ai/`. Índice: `infra/ai/README.md`. Diário de engenharia com agentes: `AI_USAGE.md`. Validação do kit: `powershell -File infra/ai/evals/check-kit.ps1`.

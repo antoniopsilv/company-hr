@@ -17,3 +17,10 @@ Ordem de execução: T00 -> T01/T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 ->
 T00 já entrega CI mínimo, JaCoCo e diagrama; T11 acrescenta guardrails avançados e evals.
 Início rápido: ver `workflow.md` (prompt padrão). Validar o kit: `pwsh infra/ai/evals/check-kit.ps1`.
 
+
+## Guardrails e evals
+
+- Evals determinísticos do kit: `infra/ai/evals/README.md` (script `infra/ai/evals/check-kit.ps1`).
+- Guardrails de CI: `infra/ai/guardrails/check-migrations.ps1` (migration imutável) e `infra/ai/guardrails/tests.ps1` (autoteste: cada guardrail precisa falhar quando deve).
+- Diário: `infra/ai/check-ai-usage.ps1`. Visão geral na seção Qualidade e guardrails do README da raiz.
+

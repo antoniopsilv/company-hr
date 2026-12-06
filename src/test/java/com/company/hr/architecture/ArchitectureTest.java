@@ -3,6 +3,8 @@ package com.company.hr.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import java.util.List;
+
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -38,4 +40,19 @@ class ArchitectureTest {
         noClasses().that().resideInAPackage("..application..")
             .should().dependOnClassesThat().resideInAPackage("..interfaces..")
             .allowEmptyShould(true); 
+
+    @ArchTest
+    static final ArchRule modulos_compartilham_apenas_dominio =
+        ArchitectureRules.modulesShareOnlyDomain("com.company.hr", List.of("employee", "department", "position"));
+
+    /** Exceção documentada: transações técnicas do outbox (publicador MANDATORY e ciclo do relay). */
+    private static final String OUTBOX_TECHNICAL = "..infrastructure.outbox..";
+
+    @ArchTest
+    static final ArchRule transactional_em_classes_somente_em_application =
+        ArchitectureRules.transactionalClassesOnlyIn("..application..", OUTBOX_TECHNICAL);
+
+    @ArchTest
+    static final ArchRule transactional_em_metodos_somente_em_application =
+        ArchitectureRules.transactionalMethodsOnlyIn("..application..", OUTBOX_TECHNICAL);
 }
