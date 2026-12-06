@@ -84,6 +84,26 @@ Regras:
 - `level` obrigatório: `JUNIOR`, `PLENO` ou `SENIOR` (aceita minúsculas).
 - Dados inválidos: 422 (`DomainException`).
 
+## API: colaboradores (REQ-03, REQ-07, REQ-08, REQ-10)
+
+Criação de colaborador. O endpoint HTTP é entregue na T09; o caso de uso (`CreateEmployeeUseCase`) e o contrato abaixo já são cobertos por testes.
+
+```
+POST /api/v1/employees
+{"name": "Ana Souza", "email": "Ana.Souza@example.com", "departmentId": "uuid", "positionId": "uuid"}
+
+201 Created
+Location: /api/v1/employees/{id}
+```
+
+Regras:
+- `name` obrigatório, até 150 caracteres. `email` obrigatório, formato válido, normalizado em minúsculas (AC-10).
+- O colaborador nasce com `status=ACTIVE` e `createdAt` vindo do relógio injetado (REQ-07, AC-09).
+- E-mail já cadastrado, inclusive com outra caixa: 409 (`EMPLOYEE_EMAIL_ALREADY_IN_USE`) (AC-02).
+- `departmentId` ou `positionId` inexistente: 422 (`DEPARTMENT_NOT_FOUND`, `POSITION_NOT_FOUND`) (AC-02).
+- E-mail malformado ou dados inválidos: 422 (`DomainException`) (AC-10).
+- A criação gera `EmployeeCreatedEvent`, gravado no outbox na mesma transação (REQ-10, REQ-12).
+
 ## Persistência (T03: PostgreSQL, Flyway, adapters JPA)
 
 Adapters JPA implementam as portas de domínio em `<módulo>/infrastructure/persistence` (entidade `*JpaEntity`, mapper explícito e repositório Spring Data). O schema é versionado pelo Flyway em `src/main/resources/db/migration` e validado com `ddl-auto: validate`.
