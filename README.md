@@ -34,7 +34,7 @@ Build e testes (Windows PowerShell):
 
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: ainda indisponível fora dos testes (sem endpoints REST até a T09 e sem relay Kafka até a T07). Persistência (T03) e gravação do outbox (T04) já existem.
+Execução local: ainda indisponível fora dos testes (sem endpoints REST até a T09). Persistência (T03), outbox (T04) e relay Kafka (T07) já existem; para rodar o relay é preciso PostgreSQL e Kafka (T10 traz o `docker compose`).
 
 ## Testes
 
@@ -43,6 +43,7 @@ Execução local: ainda indisponível fora dos testes (sem endpoints REST até a
 - Arquitetura: `ArchitectureTest`.
 - Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers, sem mocks).
 - Outbox: unitário do envelope (`EmployeeEventSerializerTest`) e integração com rollback (`EmployeeOutboxPublisherTest`, AC-05).
+- Relay: unitário com fakes (`OutboxRelayTest`) e integração com Kafka real via Testcontainers, inclusive Kafka indisponível e depois disponível (`OutboxRelayKafkaTest`, AC-07).
 - Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
 ## Kit de IA
@@ -151,6 +152,20 @@ Os casos de uso nunca publicam no Kafka. Os eventos do agregado são serializado
 - `EmployeeStatusChanged.data`: `previous`, `current`.
 - Linha em `outbox_event`: `id = eventId`, `aggregate_type = Employee`, `aggregate_id`, `event_type`, `payload` (JSONB), `created_at`; `published_at` nulo até o relay publicar.
 - O publicador exige transação ativa (`Propagation.MANDATORY`): sem transação, falha em vez de gravar fora dela.
+
+### Relay: outbox para o Kafka (T07, REQ-13, AC-07)
+
+O `OutboxRelay` lê os eventos pendentes (`published_at IS NULL`) em lotes, ordenados por `created_at, id`, com `FOR UPDATE SKIP LOCKED` (várias instâncias não publicam o mesmo evento). Para cada evento publica no tópico `hr.<agregado>.v1` (`hr.employee.v1`) com `key = aggregateId` e, só após a confirmação do Kafka, grava `published_at`.
+
+- Falha do Kafka: o evento (e os seguintes do lote, para preservar a ordem por chave) permanece pendente e é tentado no próximo ciclo. Entrega at-least-once; consumidores devem ser idempotentes.
+- Logs estruturados com `eventId` e `aggregateId`, sem PII.
+
+| Propriedade | Padrão | Descrição |
+|---|---|---|
+| `hr.outbox.relay.enabled` | `true` | Liga o agendador (os testes o desligam e chamam o relay diretamente) |
+| `hr.outbox.poll-interval` | `1000` | Intervalo entre ciclos, em ms (`fixedDelay`) |
+| `hr.outbox.batch-size` | `50` | Máximo de eventos por ciclo |
+| `hr.outbox.send-timeout` | `5s` | Tempo máximo de espera pela confirmação do Kafka |
 
 ## Endpoints e Docker
 
