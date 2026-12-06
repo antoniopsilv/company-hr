@@ -34,14 +34,15 @@ Build e testes (Windows PowerShell):
 
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: ainda indisponível. Os adapters de persistência já existem (T03), mas o evento de domínio ainda não tem publicador (outbox, T04); até lá o contexto Spring não sobe fora dos testes.
+Execução local: ainda indisponível fora dos testes (sem endpoints REST até a T09 e sem relay Kafka até a T07). Persistência (T03) e gravação do outbox (T04) já existem.
 
 ## Testes
 
 - Domínio: unitários puros (`*Test`), sem Spring.
 - Casos de uso: unitários com fakes em memória, sem Mockito.
 - Arquitetura: `ArchitectureTest`.
-- Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers; `DomainEventPublisher` mockado até T04).
+- Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers, sem mocks).
+- Outbox: unitário do envelope (`EmployeeEventSerializerTest`) e integração com rollback (`EmployeeOutboxPublisherTest`, AC-05).
 - Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
 ## Kit de IA
@@ -99,6 +100,21 @@ Comportamento coberto por testes de integração (Testcontainers, PostgreSQL 16)
 
 Paginação: `PageQuery(page, size)` é base zero; `PageResult` devolve `content`, `page`, `size` e `totalElements`. Os tipos ficam em `share/domain`, sem dependência de Spring.
 
-## Endpoints, eventos e Docker
+## Eventos e Transactional Outbox (T04)
+
+Os casos de uso nunca publicam no Kafka. Os eventos do agregado são serializados no envelope abaixo e gravados em `outbox_event` na MESMA transação do agregado (REQ-12). Se a gravação do outbox falhar, o colaborador também sofre rollback (AC-05). A publicação no Kafka é feita pelo relay (T07), fora do escopo desta task.
+
+```json
+{"eventId":"uuid","eventType":"EmployeeCreated","version":1,
+ "occurredAt":"2026-01-10T12:00:00Z","aggregateId":"uuid",
+ "data":{"name":"Ana Souza","email":"ana@example.com","departmentId":"uuid","positionId":"uuid"}}
+```
+
+- `EmployeeCreated.data`: `name`, `email`, `departmentId`, `positionId`.
+- `EmployeeStatusChanged.data`: `previous`, `current`.
+- Linha em `outbox_event`: `id = eventId`, `aggregate_type = Employee`, `aggregate_id`, `event_type`, `payload` (JSONB), `created_at`; `published_at` nulo até o relay publicar.
+- O publicador exige transação ativa (`Propagation.MANDATORY`): sem transação, falha em vez de gravar fora dela.
+
+## Endpoints e Docker
 
 Serão documentados nas tasks correspondentes (T05, T06, T07, T08, T09 e T10): exemplos de chamadas, Swagger em `/swagger-ui.html`, tópico `hr.employee.v1`, `docker compose up`.
