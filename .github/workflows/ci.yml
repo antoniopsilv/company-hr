@@ -9,21 +9,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: hr
-          POSTGRES_USER: hr
-          POSTGRES_PASSWORD: hr
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d company_hr"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - uses: actions/checkout@v4
 
@@ -33,9 +18,12 @@ jobs:
           java-version: 21
           cache: maven
 
-      - name: Build and test
+      - name: Verifica seções do AI_USAGE.md
+        shell: bash
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            grep -qE "^## ${i}\. " AI_USAGE.md || { echo "Seção ${i} ausente em AI_USAGE.md"; exit 1; }
+          done
+
+      - name: Build and test (Testcontainers sobe Postgres e Kafka)
         run: ./mvnw -B clean verify
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hr
-          SPRING_DATASOURCE_USERNAME: hr
-          SPRING_DATASOURCE_PASSWORD: hr

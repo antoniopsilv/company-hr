@@ -1,24 +1,53 @@
-# Diário de engenharia com agentes
+# company-hr
 
-## 1. Setup
+Serviço de gestão de colaboradores, departamentos e cargos do time de Gente & Gestão. Eventos de domínio são publicados de forma confiável via Transactional Outbox e Kafka.
 
-### Para realizar o desenvolvimento do Projeto utilizei: 
+## Arquitetura
 
-### a) IDE SpringTools versão 5.4.0 (STS) - Gosto do STS pois entendo que ajuda pela integração com projeto Spring
-    b) Usei o pacote Java 17 considerando usar os recursos Record e eventualmente recursos Lambda com swich (case) (Java17)
-	c) Swagger com SpringDoc
-	d) Claude | Cursor
+Arquitetura hexagonal por módulo (`employee`, `department`, `position`), com DDD (agregados, value objects, serviços de domínio). Ver `docs/adr/0001-hexagonal-ddd.md`.
 
+```
+<módulo>/domain          entidades, value objects, eventos, portas de repositório
+<módulo>/application     casos de uso (comando como record), exceções de aplicação
+<módulo>/infrastructure  adapters JPA, Kafka, outbox, configuração (@Configuration)
+<módulo>/interfaces      controllers REST, DTOs, ProblemDetail (T09)
+share/                   AggregateRoot, DomainEvent, DomainException, portas compartilhadas
+```
 
-## 2. Divisão do trabalho
+Regras impostas por `ArchitectureTest` (ArchUnit): `domain` não depende de Spring, JPA, Kafka ou Jackson; dependências entre camadas são respeitadas.
 
-### Iniciei o projeto na criação do pacote conforme padrão de Arquitetura Hexagonal
+Diagrama: `docs/architecture.puml`.
 
-br.com.company.hr
-├── employee
-	├── domain
-	│   ├── model
-	│   └── exception
-	├── application
-	├── infrastructure
-	└── interfaces
+## Stack
+
+Java 21, Spring Boot 3.5.16, Spring Data JPA, PostgreSQL (banco padrão, ADR-0003), Flyway, Apache Kafka, springdoc 2.8.17, Actuator, JUnit 5, AssertJ, Testcontainers, ArchUnit, JaCoCo, Awaitility.
+
+## Como rodar
+
+Pré-requisito: JDK 21 e Docker (os testes de integração usam Testcontainers).
+
+Build e testes (Windows PowerShell):
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
+
+Execução local: ainda indisponível. Depende dos adapters de persistência (T03) e de eventos (T04/T07); até lá o contexto Spring não sobe fora dos testes.
+
+## Testes
+
+- Domínio: unitários puros (`*Test`), sem Spring.
+- Casos de uso: unitários com fakes em memória, sem Mockito.
+- Arquitetura: `ArchitectureTest`.
+- Contexto: `CompanyHrApplicationTests` (com portas mockadas temporariamente até as tasks T03 e T04).
+- Adapters: integração com Testcontainers (T03 em diante).
+
+## Kit de IA
+
+Engenharia com agentes (SDD + TDD + RDD) em `infra/ai/`. Índice: `infra/ai/README.md`. Diário de engenharia com agentes: `AI_USAGE.md`. Validação do kit: `powershell -File infra/ai/evals/check-kit.ps1`.
+
+## Endpoints, eventos e Docker
+
+Serão documentados nas tasks correspondentes (T05, T06, T07, T08, T09 e T10): exemplos de chamadas, Swagger em `/swagger-ui.html`, tópico `hr.employee.v1`, `docker compose up`.

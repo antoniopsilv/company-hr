@@ -1,0 +1,47 @@
+@startuml architecture
+title company-hr: arquitetura hexagonal por módulo
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+actor "Sistemas internos / RH" as Client
+package "interfaces (T09)" { [REST Controllers] }
+
+package "employee" {
+  package "application" { [CreateEmployeeUseCase] }
+  package "domain" {
+    [Employee]
+    [EmployeeEmailUniquenessService]
+    interface "EmployeeRepository" as RepoPort
+  }
+  package "infrastructure" {
+    [JPA Adapter (T03)]
+    [Outbox Writer (T04)]
+    [Outbox Relay (T07)]
+    [Consumers (T08)]
+  }
+}
+
+package "share" {
+  interface "DomainEventPublisher" as PubPort
+}
+
+database "PostgreSQL" as DB
+queue "Kafka\nhr.employee.v1" as Kafka
+
+Client --> [REST Controllers]
+[REST Controllers] --> [CreateEmployeeUseCase]
+[CreateEmployeeUseCase] --> [Employee]
+[CreateEmployeeUseCase] --> [EmployeeEmailUniquenessService]
+[CreateEmployeeUseCase] --> RepoPort
+[CreateEmployeeUseCase] --> PubPort
+[EmployeeEmailUniquenessService] --> RepoPort
+[JPA Adapter (T03)] ..|> RepoPort
+[Outbox Writer (T04)] ..|> PubPort
+[JPA Adapter (T03)] --> DB
+[Outbox Writer (T04)] --> DB : outbox_event\n(mesma transação)
+[Outbox Relay (T07)] --> DB : lê pendentes (SKIP LOCKED)
+[Outbox Relay (T07)] --> Kafka
+Kafka --> [Consumers (T08)]
+[Consumers (T08)] --> DB : employee_events\n(idempotente)
+@enduml
