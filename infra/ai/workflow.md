@@ -12,6 +12,12 @@ architect ----------------------------> implementer ---------------------> revie
 4. Pedir ao reviewer: "revise o diff da branch contra a task Txx".
 5. Pessoa humana lê o diff e aprova. Agente nunca faz merge.
 
+## Gate obrigatório ao fim de cada task (T0N)
+- `.\mvnw.cmd clean verify` deve terminar com código 0: compila, roda todos os testes unitários e o `ArchitectureTest`, e aplica o gate de cobertura (JaCoCo >= 80% de linhas).
+- `powershell -File infra/ai/evals/check-kit.ps1` deve imprimir `Kit OK`.
+- Se o gate falhar, a task não está concluída: corrigir antes de pedir commit.
+- Registrar o resultado (testes por classe e código de saída) em `docs/ai-sessions/AAAA-MM-DD-Txx.md`.
+
 ## Branches, PRs e evidências
 - Uma branch e um PR por task: `feat/Txx-descricao`; PR cita REQ/AC e a task.
 - Commits por ciclo: `test:` antes de `feat:`, depois `refactor:`.
@@ -29,4 +35,3 @@ architect ----------------------------> implementer ---------------------> revie
 Agent: infra/ai/agents/implementer.md. Task: infra/ai/tasks/T05-create-employee.md.
 Siga RDD e TDD. Pare ao final com o relatório de ACs e o resultado do verify.
 ```
-

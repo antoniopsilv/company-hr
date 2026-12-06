@@ -48,6 +48,24 @@ Execução local: ainda indisponível. Depende dos adapters de persistência (T0
 
 Engenharia com agentes (SDD + TDD + RDD) em `infra/ai/`. Índice: `infra/ai/README.md`. Diário de engenharia com agentes: `AI_USAGE.md`. Validação do kit: `powershell -File infra/ai/evals/check-kit.ps1`.
 
+## API: departamentos (REQ-01, AC-01)
+
+Criação de departamento. O endpoint HTTP é entregue na T09; o contrato abaixo já é o alvo dos testes.
+
+```
+POST /api/v1/departments
+{"name": "RH", "costCenterCode": "CC-100"}
+
+201 Created
+Location: /api/v1/departments/{id}
+```
+
+Regras:
+- `name` obrigatório, sem espaços nas pontas, até 120 caracteres.
+- `costCenterCode` obrigatório, até 30 caracteres.
+- Nome já cadastrado: 409 (`DEPARTMENT_NAME_ALREADY_IN_USE`).
+- Dados inválidos: 422 (`DomainException`).
+
 ## Endpoints, eventos e Docker
 
 Serão documentados nas tasks correspondentes (T05, T06, T07, T08, T09 e T10): exemplos de chamadas, Swagger em `/swagger-ui.html`, tópico `hr.employee.v1`, `docker compose up`.
