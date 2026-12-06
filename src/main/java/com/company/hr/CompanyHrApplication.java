@@ -13,7 +13,6 @@ public class CompanyHrApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(CompanyHrApplication.class, args);
-		System.out.println("teste subiu");
 	}
 
 }
