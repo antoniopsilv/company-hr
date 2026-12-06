@@ -44,6 +44,7 @@ Execução local: ainda indisponível fora dos testes (sem endpoints REST até a
 - Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers, sem mocks).
 - Outbox: unitário do envelope (`EmployeeEventSerializerTest`) e integração com rollback (`EmployeeOutboxPublisherTest`, AC-05).
 - Relay: unitário com fakes (`OutboxRelayTest`) e integração com Kafka real via Testcontainers, inclusive Kafka indisponível e depois disponível (`OutboxRelayKafkaTest`, AC-07).
+- Consumidores: unitário do caso de uso e do log (`RecordEmployeeEventUseCaseTest`, `LoggingEventConsumerTest`), integração da idempotência (`JdbcEmployeeEventStoreTest`, AC-06) e E2E criar colaborador -> outbox -> Kafka -> `employee_events` (`EmployeeEventsEndToEndTest`).
 - Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
 
 ## Kit de IA
@@ -166,6 +167,20 @@ O `OutboxRelay` lê os eventos pendentes (`published_at IS NULL`) em lotes, orde
 | `hr.outbox.poll-interval` | `1000` | Intervalo entre ciclos, em ms (`fixedDelay`) |
 | `hr.outbox.batch-size` | `50` | Máximo de eventos por ciclo |
 | `hr.outbox.send-timeout` | `5s` | Tempo máximo de espera pela confirmação do Kafka |
+
+### Consumidores internos (T08, REQ-14, REQ-15, AC-06)
+
+Dois consumidores independentes (grupos próprios) leem `hr.employee.v1`:
+
+- **Logging (REQ-14)**, grupo `hr-employee-logger`: um log estruturado por evento com `eventId`, `eventType`, `aggregateId`, `version` e `occurredAt`. O bloco `data` nunca é logado (sem PII, como e-mail e nome).
+- **Histórico (REQ-15)**, grupo `hr-employee-history`: grava o evento em `employee_events` com `id = eventId`, via `INSERT ... ON CONFLICT (id) DO NOTHING`. Evento reentregue não duplica linha (AC-06). Entrega at-least-once do relay + escrita idempotente.
+
+Mensagem malformada falha no consumidor e segue a política de erro padrão do Spring Kafka (novas tentativas e descarte com log), sem bloquear a partição.
+
+| Propriedade | Padrão | Descrição |
+|---|---|---|
+| `hr.consumers.enabled` | `true` | Liga os consumidores (os testes os desligam; só o E2E os liga) |
+| `spring.kafka.consumer.auto-offset-reset` | `earliest` | Grupo novo lê desde o início do tópico |
 
 ## Endpoints e Docker
 
