@@ -54,16 +54,17 @@ class PositionJpaAdapterTest {
 
     @Test
     @DisplayName("REQ-16: Given cargo salvo, When buscado por título+nível, Then devolve o cargo; nível diferente do "
-            + "mesmo título devolve vazio (título sozinho não é único)")
+            + "mesmo título devolve vazio; par repetido devolve todos (ambiguidade tratada no use case)")
     void buscaPorTituloENivel() {
         // Given
+        positions.save(Position.create(PositionId.generate(), "Analista de RH", PositionLevel.JUNIOR));
         positions.save(Position.create(PositionId.generate(), "Analista de RH", PositionLevel.JUNIOR));
         em.flush();
         em.clear();
 
         // When / Then
-        assertThat(positions.findByTitleAndLevel("Analista de RH", PositionLevel.JUNIOR)).isPresent();
-        assertThat(positions.findByTitleAndLevel("Analista de RH", PositionLevel.SENIOR)).isEmpty();
-        assertThat(positions.findByTitleAndLevel("Título Inexistente", PositionLevel.JUNIOR)).isEmpty();
+        assertThat(positions.findAllByTitleAndLevel("Analista de RH", PositionLevel.JUNIOR)).hasSize(2);
+        assertThat(positions.findAllByTitleAndLevel("Analista de RH", PositionLevel.SENIOR)).isEmpty();
+        assertThat(positions.findAllByTitleAndLevel("Título Inexistente", PositionLevel.JUNIOR)).isEmpty();
     }
 }

@@ -104,8 +104,14 @@ public class CreateEmployeeUseCase {
                     "positionLevel é obrigatório quando positionTitle é informado (título sozinho não é único)");
         }
         var level = PositionLevel.parse(command.positionLevel());
-        return positions.findByTitleAndLevel(command.positionTitle().trim(), level)
-                .orElseThrow(() -> new DomainException("POSITION_NOT_FOUND", "Cargo inexistente"))
-                .id().value();
+        var matches = positions.findAllByTitleAndLevel(command.positionTitle().trim(), level);
+        if (matches.isEmpty()) {
+            throw new DomainException("POSITION_NOT_FOUND", "Cargo inexistente");
+        }
+        if (matches.size() > 1) {
+            throw new DomainException("POSITION_AMBIGUOUS",
+                    "Há mais de um cargo com esse título e nível; informe positionId");
+        }
+        return matches.get(0).id().value();
     }
 }

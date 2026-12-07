@@ -246,6 +246,20 @@ class CreateEmployeeUseCaseTest {
     }
 
     @Test
+    @DisplayName("REQ-16: Given dois cargos com mesmo título+nível, When cria por nome, Then 422 POSITION_AMBIGUOUS sem salvar")
+    void ambiguousPositionNameIsRejected() {
+        positions.save(Position.create(PositionId.generate(), "Analista", PositionLevel.PLENO));
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), null, null, "Analista", "pleno");
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("POSITION_AMBIGUOUS"));
+        assertThat(repository.items).isEmpty();
+        assertThat(publisher.events).isEmpty();
+    }
+
+    @Test
     @DisplayName("AC-10: Given e-mail malformado, When cria, Then erro de negócio (422) sem salvar nem publicar")
     void malformedEmailIsRejected() {
         assertThatThrownBy(() -> useCase.execute(command("nao-e-um-email")))
@@ -332,10 +346,10 @@ class CreateEmployeeUseCaseTest {
         }
 
         @Override
-        public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
+        public List<Position> findAllByTitleAndLevel(String title, PositionLevel level) {
             return items.stream()
                     .filter(p -> p.title().equals(title) && p.level() == level)
-                    .findFirst();
+                    .toList();
         }
 
         @Override

@@ -150,6 +150,62 @@ class ApiEndToEndTest {
                 .andExpect(content().string(containsString("/api/v1/positions")));
     }
 
+    @Test
+    @DisplayName("REQ-16/17, AC-12/13/14: Given referências por nome, When cria e lista, Then 201, campos resolvidos e 422/400 específicos")
+    void createsByNameAndResolvesReferences() throws Exception {
+        createDepartment("RH");
+        createPosition();
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\","
+                                + "\"departmentName\":\"RH\",\"positionTitle\":\"Analista de RH\","
+                                + "\"positionLevel\":\"pleno\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"));
+
+        mvc.perform(get("/api/v1/employees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].departmentName").value("RH"))
+                .andExpect(jsonPath("$.content[0].positionTitle").value("Analista de RH"))
+                .andExpect(jsonPath("$.content[0].positionLevel").value("PLENO"))
+                .andExpect(jsonPath("$.content[0].departmentId").isNotEmpty())
+                .andExpect(jsonPath("$.content[0].positionId").isNotEmpty());
+
+        mvc.perform(get("/api/v1/employees/search").param("department", "RH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].departmentName").value("RH"))
+                .andExpect(jsonPath("$[0].positionTitle").value("Analista de RH"))
+                .andExpect(jsonPath("$[0].positionLevel").value("PLENO"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content(namedJson("bruno@example.com", "Inexistente", "Analista de RH", "pleno")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("DEPARTMENT_NOT_FOUND"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content(namedJson("bruno@example.com", "RH", "Inexistente", "senior")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("POSITION_NOT_FOUND"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bruno\",\"email\":\"bruno@example.com\","
+                                + "\"positionTitle\":\"Analista de RH\",\"positionLevel\":\"pleno\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("DEPARTMENT_REFERENCE_REQUIRED"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bruno\",\"email\":\"bruno@example.com\","
+                                + "\"departmentName\":\"RH\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("POSITION_REFERENCE_REQUIRED"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Bruno\",\"email\":\"bruno@example.com\","
+                                + "\"departmentName\":\"RH\",\"positionTitle\":\"Analista de RH\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("POSITION_LEVEL_REQUIRED"));
+    }
+
     private String createDepartment(String name) throws Exception {
         return postCreated("/api/v1/departments",
                 "{\"name\":\"" + name + "\",\"costCenterCode\":\"CC-100\"}");
@@ -175,6 +231,11 @@ class ApiEndToEndTest {
     private static String employeeJson(String email, String departmentId, String positionId) {
         return "{\"name\":\"Ana Souza\",\"email\":\"" + email + "\",\"departmentId\":\"" + departmentId
                 + "\",\"positionId\":\"" + positionId + "\"}";
+    }
+
+    private static String namedJson(String email, String departmentName, String positionTitle, String positionLevel) {
+        return "{\"name\":\"Bruno Lima\",\"email\":\"" + email + "\",\"departmentName\":\"" + departmentName
+                + "\",\"positionTitle\":\"" + positionTitle + "\",\"positionLevel\":\"" + positionLevel + "\"}";
     }
 
     private int outboxCount(String eventType) {

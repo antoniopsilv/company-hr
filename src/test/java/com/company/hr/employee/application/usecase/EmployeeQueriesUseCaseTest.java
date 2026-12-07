@@ -227,7 +227,7 @@ class EmployeeQueriesUseCaseTest {
         }
 
         @Override
-        public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
+        public List<Position> findAllByTitleAndLevel(String title, PositionLevel level) {
             throw new UnsupportedOperationException("não usado por ListEmployeesUseCase/SearchEmployeesUseCase");
         }
 

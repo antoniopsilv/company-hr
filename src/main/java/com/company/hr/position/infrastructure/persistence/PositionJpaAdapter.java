@@ -31,8 +31,8 @@ public class PositionJpaAdapter implements PositionRepository {
     }
 
     @Override
-    public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
-        return jpa.findByTitleAndLevel(title, level).map(PositionJpaAdapter::toDomain);
+    public List<Position> findAllByTitleAndLevel(String title, PositionLevel level) {
+        return jpa.findAllByTitleAndLevel(title, level).stream().map(PositionJpaAdapter::toDomain).toList();
     }
 
     @Override
