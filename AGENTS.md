@@ -7,6 +7,11 @@
 - Eventos publicados via Transactional Outbox, nunca direto no use case
 - Todo novo caso de uso exige teste unitário; todo adapter exige teste de integração (Testcontainers)
 - Nunca editar migration existente; criar nova versão
+- Stack: Java 21, Spring Boot 3.5.x (ADR-0005), Maven (`mvnw`), PostgreSQL, Kafka
+- API REST versionada sob `/api/v1` (ADR-0004); erros em `ProblemDetail`
+- Commits em Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`); `test:` antes de `feat:` (TDD)
+- Não ler nem editar `AI_USAGE.md` (diário humano; ver SECURITY.md)
+
 
 ## Método (SDD + TDD + RDD)
 - Fonte da verdade: docs/spec.md (REQ/AC) e docs/adr/. Sem spec, sem código.
