@@ -308,6 +308,13 @@ Principais propriedades de configuração:
 ## Observabilidade
 
 - `GET /actuator/health` (+ `/health/liveness`, `/health/readiness`), `/actuator/metrics`, `/actuator/prometheus`.
+
+| Endpoint | URL |
+|---|---|
+| Health check | http://localhost:8080/actuator/health |
+| Métricas | http://localhost:8080/actuator/metrics |
+| Prometheus | http://localhost:8080/actuator/prometheus |
+
 - Logs estruturados em JSON (`logstash`); eventos de relay/consumidores trazem `eventId` e `aggregateId` sem dados pessoais.
 
 ## Qualidade e guardrails
