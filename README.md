@@ -16,7 +16,7 @@ share/                   AggregateRoot, DomainEvent, DomainException, portas com
 
 Regras impostas por `ArchitectureTest` (ArchUnit): `domain` não depende de Spring, JPA, Kafka ou Jackson; dependências entre camadas são respeitadas.
 
-Diagrama: `docs/architecture.puml`.
+Diagrama: `docs/architecture.puml`,`docs/estrutura-projeto.png`.
 
 ## Stack
 
@@ -26,44 +26,32 @@ Java 21, Spring Boot 3.5.16, Spring Data JPA, PostgreSQL (banco padrão, ADR-000
 
 Pré-requisito: JDK 21 e Docker (os testes de integração usam Testcontainers).
 
-Build e testes (Windows PowerShell):
+Subir o ambiente
+```powershell
+docker compose up -d --build
+docker compose ps        # espere postgres, kafka e app ficarem "healthy"
+```
 
+Parar ambiente
+```powershell
+docker compose down          # mantém os dados
+docker compose down -v       # apaga também o volume do PostgreSQL
+```
+
+Build e testes (Windows PowerShell):
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
+URL de recursos do projeto
+| Swagger UI (docs interativas) | http://localhost:8080/swagger-ui.html |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs |
+| Health check | http://localhost:8080/actuator/health |
+| Métricas | http://localhost:8080/actuator/metrics |
+| Prometheus | http://localhost:8080/actuator/prometheus |
+
 Relatório de cobertura: `target\site\jacoco\index.html`. O build falha se a cobertura de linhas for menor que 80%.
 
-Execução local: a API REST existe (T09) e exige PostgreSQL e Kafka em `localhost` (o `docker-compose.yaml` da raiz sobe os dois; T10 traz a aplicação no compose): `docker compose up -d postgres kafka` e `.\mvnw.cmd spring-boot:run` (ou tudo em container: `docker compose up -d --build`; ver "Docker e observabilidade"). Swagger: `http://localhost:8080/swagger-ui.html`.
-
-## Testes
-
-- Domínio: unitários puros (`*Test`), sem Spring.
-- Casos de uso: unitários com fakes em memória, sem Mockito.
-- Arquitetura: `ArchitectureTest`.
-- Contexto: `CompanyHrApplicationTests` (PostgreSQL via Testcontainers, sem mocks).
-- Outbox: unitário do envelope (`EmployeeEventSerializerTest`) e integração com rollback (`EmployeeOutboxPublisherTest`, AC-05).
-- Relay: unitário com fakes (`OutboxRelayTest`) e integração com Kafka real via Testcontainers, inclusive Kafka indisponível e depois disponível (`OutboxRelayKafkaTest`, AC-07).
-- Consumidores: unitário do caso de uso e do log (`RecordEmployeeEventUseCaseTest`, `LoggingEventConsumerTest`), integração da idempotência (`JdbcEmployeeEventStoreTest`, AC-06) e E2E criar colaborador -> outbox -> Kafka -> `employee_events` (`EmployeeEventsEndToEndTest`).
-- API: `@WebMvcTest` por controller (`*ControllerTest`) e HTTP ponta a ponta com PostgreSQL real (`ApiEndToEndTest`).
-- Observabilidade: `ActuatorEndpointsTest` (health, probes, metrics, prometheus) e `StructuredLoggingTest` (log JSON com `eventId`).
-- Adapters JPA: integração com Testcontainers (`*JpaAdapterTest`), cenários em Given/When/Then citando o AC. Classes `*Test` (o Surefire roda no `verify`; não há Failsafe).
-
-## Qualidade e guardrails (T11)
-
-Gate de cada task e do CI: `.\mvnw.cmd clean verify` (testes, `ArchitectureTest` e cobertura de linhas >= 80%).
-
-| Guardrail | O que impede | Onde |
-|---|---|---|
-| ArchUnit: domínio sem frameworks, camadas, módulos desacoplados, `@Transactional` só em `application` | Acoplamento indevido e regra de negócio fora do lugar | `ArchitectureTest` |
-| Migration imutável | PR que altera ou apaga migration existente (só `A`, criar nova versão) | `infra/ai/guardrails/check-migrations.ps1` (CI em PR) |
-| Evals do kit | Skill, task ou doc quebrados (frontmatter, links, IDs REQ/AC, seções) e evidências fora do padrão | `infra/ai/evals/check-kit.ps1` (CI e agenda semanal) |
-| Autoteste dos guardrails | Garante que os scripts acima de fato falham quando deveriam | `infra/ai/guardrails/tests.ps1` |
-| Diário do kit | `AI_USAGE.md` sem as 10 seções | `infra/ai/check-ai-usage.ps1` (CI) |
-| Segredos | Credenciais vazadas no histórico | gitleaks no `ci.yml` |
-| Evidências | Task sem registro sanitizado | `docs/ai-sessions/` + checklist do PR (`.github/pull_request_template.md`) |
-
-Exceção documentada da regra `@Transactional`: o pacote `..infrastructure.outbox..` (ciclo do relay e publicador `MANDATORY`) tem transações técnicas do outbox; casos de uso de negócio ficam em `application`.
 
 Execução local (PowerShell 5.1 ou `pwsh`):
 
