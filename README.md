@@ -3,6 +3,75 @@
 Serviço de gestão de colaboradores, departamentos e cargos do time de Gente & Gestão. Eventos de domínio são publicados de forma confiável via Transactional Outbox e Kafka.
 
 ## Arquitetura
+company-hr/
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml
+│   │   ├── kit-evals.yml
+│   │   └── old_ci
+│   └── pull_request_template.md
+├── .mvn/
+│   └── wrapper/
+│       └── maven-wrapper.properties
+├── docs/
+│   ├── adr/
+│   │   ├── 0001-hexagonal-ddd.md
+│   │   ├── 0002-kafka-transactional-outbox.md
+│   │   ├── 0003-postgres-flyway-testcontainers.md
+│   │   ├── 0004-api-versioning-and-delete.md
+│   │   └── 0005-spring-boot-version.md
+│   ├── ai-sessions/
+│   │   ├── 2026-12-06-T00.md
+│   │   ├── 2026-12-06-T01.md
+│   │   ├── 2026-12-06-T03.md
+│   │   ├── 2026-12-06-T04.md
+│   │   ├── 2026-12-06-T05.md
+│   │   ├── 2026-12-06-T06.md
+│   │   ├── 2026-12-06-T07.md
+│   │   ├── 2026-12-06-T08.md
+│   │   ├── 2026-12-06-T09.md
+│   │   ├── 2026-12-06-T10.md
+│   │   ├── 2026-12-06-T11.md
+│   │   └── README.md
+│   ├── images/
+│   │   └── company-hr-estrutura.png   (adicionar)
+│   ├── architecture.puml
+│   ├── prd.md
+│   └── spec.md
+├── infra/
+│   └── ai/
+│       ├── agents/
+│       ├── evals/
+│       ├── guardrails/
+│       ├── prompts/
+│       ├── skills/
+│       ├── tasks/
+│       ├── templates/
+│       ├── check-ai-usage.ps1
+│       ├── KIT.md
+│       ├── README.md
+│       ├── SECURITY.md
+│       └── workflow.md
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   └── resources/
+│   └── test/
+│       ├── java/
+│       └── resources/
+├── .dockerignore
+├── .gitattributes
+├── .githubworkflowsci.yml
+├── .gitignore
+├── AGENTS.md
+├── AI_USAGE.md
+├── docker-compose.yaml
+├── Dockerfile
+├── mvnw
+├── mvnw.cmd
+├── pom.xml
+├── README.md
+└── smoke-demo.ps1
 
 Arquitetura hexagonal por módulo (`employee`, `department`, `position`), com DDD (agregados, value objects, serviços de domínio). Ver `docs/adr/0001-hexagonal-ddd.md`.
 
