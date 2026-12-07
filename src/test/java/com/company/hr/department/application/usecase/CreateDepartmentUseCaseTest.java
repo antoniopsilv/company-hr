@@ -65,5 +65,10 @@ class CreateDepartmentUseCaseTest {
         public boolean existsByName(String name) {
             return items.stream().anyMatch(d -> d.name().equals(name));
         }
+
+        @Override
+        public Optional<Department> findByName(String name) {
+            return items.stream().filter(d -> d.name().equals(name)).findFirst();
+        }
     }
 }

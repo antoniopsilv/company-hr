@@ -94,7 +94,7 @@ class EmployeeControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.errors.length()").value(4));
+                .andExpect(jsonPath("$.errors.length()").value(2));
 
         verifyNoInteractions(createEmployee);
     }
@@ -126,6 +126,47 @@ class EmployeeControllerTest {
         mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(body("ana@example.com")))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("DEPARTMENT_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given departmentName e positionTitle+positionLevel no lugar dos ids, When POST, Then 201 com Location")
+    void createsEmployeeByDepartmentAndPositionName() throws Exception {
+        var id = EmployeeId.generate();
+        when(createEmployee.execute(any())).thenReturn(id);
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\",\"departmentName\":\"RH\","
+                                + "\"positionTitle\":\"Analista\",\"positionLevel\":\"PLENO\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", endsWith("/api/v1/employees/" + id.value())));
+
+        verify(createEmployee).execute(new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                null, "RH", null, "Analista", "PLENO"));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given nem departmentId nem departmentName, When POST, Then 400 DEPARTMENT_REFERENCE_REQUIRED")
+    void missingDepartmentReferenceIsBadRequest() throws Exception {
+        when(createEmployee.execute(any())).thenThrow(new ApplicationException(
+                CreateEmployeeUseCase.DEPARTMENT_REFERENCE_REQUIRED, "Informe departmentId ou departmentName"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\",\"positionId\":\"" + positionId + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(CreateEmployeeUseCase.DEPARTMENT_REFERENCE_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given positionTitle sem positionLevel, When POST, Then 400 POSITION_LEVEL_REQUIRED")
+    void positionTitleWithoutLevelIsBadRequest() throws Exception {
+        when(createEmployee.execute(any())).thenThrow(new ApplicationException(
+                CreateEmployeeUseCase.POSITION_LEVEL_REQUIRED, "positionLevel é obrigatório"));
+
+        mvc.perform(post("/api/v1/employees").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\",\"departmentId\":\"" + departmentId
+                                + "\",\"positionTitle\":\"Analista\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(CreateEmployeeUseCase.POSITION_LEVEL_REQUIRED));
     }
 
     @Test

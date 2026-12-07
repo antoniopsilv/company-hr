@@ -125,6 +125,17 @@
 - **Por quê:** Evita loops longos (casos do AC-05 e do relay) e tira da revisão humana as falhas mecânicas.
 - **Referência:** `infra/ai/agents/implementer.md`
 
+### D11 — Criar colaborador por nome, não só por id (REQ-16, pós-entrega)
+- **O que o agente sugeriu:** Três opções para resolver `departmentId`/`positionId` por nome: (1)
+  `departmentName` sozinho + `positionTitle`+`positionLevel` juntos; (2) só título, com erro de
+  ambiguidade; (3) migration nova tornando `(title, level)` único.
+- **O que eu decidi:** Opção 1.
+- **Por quê:** `department.name` já é `UNIQUE` no schema, então nome sozinho é seguro; `position.title`
+  não é único, então exigir também o nível evita ambiguidade sem precisar de migration nem de um novo
+  código de erro para "resultado ambíguo". Mantém REQ-03 sem nenhuma regressão (ids continuam
+  funcionando exatamente como antes).
+- **Referência:** `infra/ai/tasks/T12-employee-create-by-name.md`, `docs/ai-sessions/2026-12-07-T12.md`, `docs/spec.md` (REQ-16, AC-12, AC-13).
+
 ## 4. Intervenções (mínimo 5)
 
 ### I1 — Permissão do `mvnw` no CI
@@ -167,7 +178,7 @@
 
 ### hexagonal-module
 - **v1:** Criada em `03cbf59` com subpacotes por caso (`create/`, `inactivate/`).
-- **Final:** Código real adotou `command/`, `query/`, `port/`, `usecase/`; regra ArchUnit estrita e exceção `@Transactional` em `..infrastructure.outbox..` (T11).
+- **Final:** Código real adotou `command/`, `query/`, `port/`, `usecase/`; regra ArchUnit estrita e exceção `@Transactional` em `..infrastructure.outbox..` (T11). T12 (pós-entrega, REQ-16) acrescentou a regra de resolver referência por atributo alternativo (nome) sempre dentro do use case, nunca no agregado.
 - **Por quê:** Padrão real divergiu do texto (D5); falta atualizar o texto da skill.
 
 ### outbox-kafka-event

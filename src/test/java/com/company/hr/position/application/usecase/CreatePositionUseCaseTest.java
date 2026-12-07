@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.company.hr.position.application.command.CreatePositionCommand;
 import com.company.hr.position.domain.Position;
 import com.company.hr.position.domain.PositionId;
+import com.company.hr.position.domain.PositionLevel;
 import com.company.hr.position.domain.PositionRepository;
 import com.company.hr.share.domain.DomainException;
 
@@ -59,6 +60,11 @@ class CreatePositionUseCaseTest {
         @Override
         public Optional<Position> findById(PositionId id) {
             return items.stream().filter(p -> p.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
+            return items.stream().filter(p -> p.title().equals(title) && p.level() == level).findFirst();
         }
     }
 }

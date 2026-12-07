@@ -15,6 +15,7 @@
 
 Ordem de execução: T00 -> T01/T02 -> T03 -> T04 -> T05 -> T06 -> T07 -> T08 -> T09 -> T10 -> T11.
 T00 já entrega CI mínimo, JaCoCo e diagrama; T11 acrescenta guardrails avançados e evals.
+T12 é uma evolução pós-entrega (aditiva, REQ-16): não faz parte do caminho crítico T00-T11.
 Início rápido: ver `workflow.md` (prompt padrão). Validar o kit: `pwsh infra/ai/evals/check-kit.ps1`.
 
 

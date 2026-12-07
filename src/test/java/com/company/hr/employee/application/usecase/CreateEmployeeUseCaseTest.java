@@ -31,6 +31,7 @@ import com.company.hr.position.domain.Position;
 import com.company.hr.position.domain.PositionId;
 import com.company.hr.position.domain.PositionLevel;
 import com.company.hr.position.domain.PositionRepository;
+import com.company.hr.share.application.ApplicationException;
 import com.company.hr.share.application.DomainEventPublisher;
 import com.company.hr.share.domain.ConflictException;
 import com.company.hr.share.domain.DomainEvent;
@@ -147,6 +148,104 @@ class CreateEmployeeUseCaseTest {
     }
 
     @Test
+    @DisplayName("REQ-16: Given departmentName e positionTitle+positionLevel válidos, When cria, Then resolve os ids e salva")
+    void createsEmployeeByDepartmentAndPositionName() {
+        // Given
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                null, "RH", null, "Analista", "pleno");
+
+        // When
+        var id = useCase.execute(command);
+
+        // Then
+        var saved = repository.findById(id).orElseThrow();
+        assertThat(saved.departmentId()).isEqualTo(departmentId.value());
+        assertThat(saved.positionId()).isEqualTo(positionId.value());
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given departmentId e departmentName juntos, When cria, Then o id tem prioridade")
+    void departmentIdTakesPriorityOverName() {
+        // Given: name aponta para um departamento inexistente, mas o id é válido
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), "Departamento Inexistente", positionId.value(), null, null);
+
+        // When
+        var id = useCase.execute(command);
+
+        // Then
+        assertThat(repository.findById(id)).isPresent();
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given departmentName inexistente, When cria, Then 422 DEPARTMENT_NOT_FOUND")
+    void unknownDepartmentNameIsRejected() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                null, "Departamento Inexistente", positionId.value(), null, null);
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("DEPARTMENT_NOT_FOUND"));
+        assertThat(repository.items).isEmpty();
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given positionTitle+positionLevel inexistente, When cria, Then 422 POSITION_NOT_FOUND")
+    void unknownPositionNameIsRejected() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), null, null, "Analista", "senior");
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("POSITION_NOT_FOUND"));
+        assertThat(repository.items).isEmpty();
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given nem departmentId nem departmentName, When cria, Then 400 DEPARTMENT_REFERENCE_REQUIRED")
+    void missingDepartmentReferenceIsBadRequest() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                null, null, positionId.value(), null, null);
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(ApplicationException.class,
+                        e -> assertThat(e.code()).isEqualTo(CreateEmployeeUseCase.DEPARTMENT_REFERENCE_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given nem positionId nem positionTitle, When cria, Then 400 POSITION_REFERENCE_REQUIRED")
+    void missingPositionReferenceIsBadRequest() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), null, null, null, null);
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(ApplicationException.class,
+                        e -> assertThat(e.code()).isEqualTo(CreateEmployeeUseCase.POSITION_REFERENCE_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given positionTitle sem positionLevel, When cria, Then 400 POSITION_LEVEL_REQUIRED")
+    void positionTitleWithoutLevelIsBadRequest() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), null, null, "Analista", null);
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(ApplicationException.class,
+                        e -> assertThat(e.code()).isEqualTo(CreateEmployeeUseCase.POSITION_LEVEL_REQUIRED));
+    }
+
+    @Test
+    @DisplayName("REQ-16: Given positionLevel desconhecido, When cria, Then 422 POSITION_LEVEL_INVALID")
+    void unknownPositionLevelIsRejected() {
+        var command = new CreateEmployeeCommand("Ana Souza", "ana@example.com",
+                departmentId.value(), null, null, "Analista", "ESTAGIARIO");
+
+        assertThatThrownBy(() -> useCase.execute(command))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo("POSITION_LEVEL_INVALID"));
+    }
+
+    @Test
     @DisplayName("AC-10: Given e-mail malformado, When cria, Then erro de negócio (422) sem salvar nem publicar")
     void malformedEmailIsRejected() {
         assertThatThrownBy(() -> useCase.execute(command("nao-e-um-email")))
@@ -207,6 +306,11 @@ class CreateEmployeeUseCaseTest {
         public boolean existsByName(String name) {
             return items.stream().anyMatch(d -> d.name().equals(name));
         }
+
+        @Override
+        public Optional<Department> findByName(String name) {
+            return items.stream().filter(d -> d.name().equals(name)).findFirst();
+        }
     }
 
     static final class InMemoryPositionRepository implements PositionRepository {
@@ -220,6 +324,13 @@ class CreateEmployeeUseCaseTest {
         @Override
         public Optional<Position> findById(PositionId id) {
             return items.stream().filter(p -> p.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
+            return items.stream()
+                    .filter(p -> p.title().equals(title) && p.level() == level)
+                    .findFirst();
         }
     }
 

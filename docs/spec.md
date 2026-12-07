@@ -25,6 +25,7 @@ Fonte da verdade. Testes citam o ID (`@DisplayName("AC-03: ...")`).
 | REQ-07 | Colaborador nasce com `status=ACTIVE` e `createdAt` injetado (relógio) |
 | REQ-08 | E-mail validado (formato) e normalizado em minúsculas; inválido -> 422 |
 | REQ-09 | `search` sem o parâmetro `department` -> 400 `ProblemDetail` |
+| REQ-16 | `POST /api/v1/employees` aceita, de forma alternativa e aditiva aos ids: `departmentName` (nome é único) e `positionTitle`+`positionLevel` juntos (título sozinho não é único); id tem prioridade quando ambos vierem |
 | NFR-01 | Cobertura >= 80%; Actuator health/metrics/prometheus; logs JSON |
 
 ## Critérios de aceite
@@ -39,6 +40,8 @@ Fonte da verdade. Testes citam o ID (`@DisplayName("AC-03: ...")`).
 - AC-09 (REQ-07): colaborador criado tem status ACTIVE.
 - AC-10 (REQ-08): e-mail malformado -> 422; `A@X.com` e `a@x.com` são o mesmo e-mail (409).
 - AC-11 (REQ-09): `GET /employees/search` sem `department` -> 400.
+- AC-12 (REQ-16): `departmentName`/`positionTitle`+`positionLevel` inexistentes -> 422, mesmos códigos `DEPARTMENT_NOT_FOUND`/`POSITION_NOT_FOUND` do AC-02.
+- AC-13 (REQ-16): nem `departmentId` nem `departmentName` informados -> 400 `DEPARTMENT_REFERENCE_REQUIRED`; nem `positionId` nem `positionTitle` -> 400 `POSITION_REFERENCE_REQUIRED`; `positionTitle` sem `positionLevel` -> 400 `POSITION_LEVEL_REQUIRED` (título sozinho não é único no schema).
 
 ## Contrato de evento (envelope JSON, v1)
 ```json

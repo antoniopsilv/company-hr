@@ -64,6 +64,13 @@ Agents definem QUEM faz e com quais permissões; skills definem COMO em um tema.
 ## Registro de evolução (preencher durante o uso)
 
 
-### <AAAA-MM-DD> — <skill>
-- **O que falhou na v1:** <descrição>
-- **Ajuste:** <o que mudou>
+### 2026-12-07 — hexagonal-module
+- **O que faltou na v1:** Skill só previa referência entre agregados por ID tipado; não cobria o
+  caso de resolver uma referência por um atributo de negócio alternativo (nome) antes de montar o
+  agregado.
+- **Ajuste:** Padrão registrado via T12 (REQ-16): a resolução nome -> ID tipado acontece inteira no
+  use case (`application`), chamando uma porta de leitura adicional (`findByName`/
+  `findByTitleAndLevel`); o agregado em si nunca recebe nome cru, só o ID já resolvido. Reaproveita
+  os mesmos códigos de erro de "não encontrado" do caminho por id (sem novo código para isso) e usa
+  `ApplicationException` (400) para "faltou informar id ou nome", no mesmo padrão já usado em
+  `SearchEmployeesUseCase`/`DEPARTMENT_FILTER_REQUIRED`.

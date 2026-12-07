@@ -51,4 +51,19 @@ class PositionJpaAdapterTest {
     void idInexistenteDevolveVazio() {
         assertThat(positions.findById(PositionId.generate())).isEmpty();
     }
+
+    @Test
+    @DisplayName("REQ-16: Given cargo salvo, When buscado por título+nível, Then devolve o cargo; nível diferente do "
+            + "mesmo título devolve vazio (título sozinho não é único)")
+    void buscaPorTituloENivel() {
+        // Given
+        positions.save(Position.create(PositionId.generate(), "Analista de RH", PositionLevel.JUNIOR));
+        em.flush();
+        em.clear();
+
+        // When / Then
+        assertThat(positions.findByTitleAndLevel("Analista de RH", PositionLevel.JUNIOR)).isPresent();
+        assertThat(positions.findByTitleAndLevel("Analista de RH", PositionLevel.SENIOR)).isEmpty();
+        assertThat(positions.findByTitleAndLevel("Título Inexistente", PositionLevel.JUNIOR)).isEmpty();
+    }
 }

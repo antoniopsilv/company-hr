@@ -16,7 +16,10 @@ share/application        ApplicationException, DomainEventPublisher
 - Entidade JPA separada do agregado; mapeamento explícito no adapter.
 - Use case: `@Service` + `@Transactional` só em application; depende de portas.
 - Controller só converte DTO <-> comando; sem regra de negócio.
-- Referência entre agregados somente por ID tipado (`DepartmentId`).
+- Referência entre agregados somente por ID tipado (`DepartmentId`). Se a API expõe uma forma
+  alternativa de referenciar por atributo de negócio (ex.: nome), a resolução para o ID tipado
+  acontece inteira no use case via porta de leitura adicional (`findByName`); o agregado nunca
+  recebe o nome cru (REQ-16, T12).
 - Use `record`, `Optional`, injeção por construtor; sem Lombok desnecessário.
 - Rotas sob `/api/v1`.
 - `ArchitectureTest` usa `allowEmptyShould(true)` e `withOptionalLayers(true)` para permitir camadas ainda vazias; regras novas seguem o mesmo padrão.

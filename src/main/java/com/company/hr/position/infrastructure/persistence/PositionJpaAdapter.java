@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import com.company.hr.position.domain.Position;
 import com.company.hr.position.domain.PositionId;
+import com.company.hr.position.domain.PositionLevel;
 import com.company.hr.position.domain.PositionRepository;
 
 /** Adapter de saída: implementa a porta de domínio com Spring Data JPA. */
@@ -26,6 +27,11 @@ public class PositionJpaAdapter implements PositionRepository {
     @Override
     public Optional<Position> findById(PositionId id) {
         return jpa.findById(id.value()).map(PositionJpaAdapter::toDomain);
+    }
+
+    @Override
+    public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
+        return jpa.findByTitleAndLevel(title, level).map(PositionJpaAdapter::toDomain);
     }
 
     private static PositionJpaEntity toEntity(Position position) {

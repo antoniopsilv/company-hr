@@ -51,10 +51,15 @@ public class EmployeeController {
 
     @PostMapping
     @Operation(summary = "Cria colaborador",
-            description = "201 com Location; 409 e-mail já usado; 422 department/position inexistente ou e-mail inválido")
+            description = "201 com Location; 409 e-mail já usado; 422 department/position inexistente ou e-mail "
+                    + "inválido; 400 se faltar o par id/nome de department ou position. "
+                    + "departmentId/positionId OU, alternativamente (REQ-16), departmentName e "
+                    + "positionTitle+positionLevel (id tem prioridade quando ambos vierem)")
     public ResponseEntity<Void> create(@Valid @RequestBody CreateEmployeeRequest request) {
         var id = createEmployee.execute(new CreateEmployeeCommand(
-                request.name(), request.email(), request.departmentId(), request.positionId()));
+                request.name(), request.email(),
+                request.departmentId(), request.departmentName(),
+                request.positionId(), request.positionTitle(), request.positionLevel()));
         return ResponseEntity.created(Locations.of(id.value())).build();
     }
 

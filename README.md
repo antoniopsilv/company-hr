@@ -101,7 +101,7 @@ Imagem: `Dockerfile` multi-stage (build com JDK 21 e `mvnw`, execução em JRE 2
 
 **Cargos** — `title` obrigatório (ausente/branco: 400; >120 chars: 422); `level` obrigatório, aceita `JUNIOR`/`PLENO`/`SENIOR` (case-insensitive); valor desconhecido: 422.
 
-**Colaboradores** — `name`, `email`, `departmentId`, `positionId` obrigatórios (400 se ausentes/brancos); `name` até 150 chars; `email` validado e normalizado em minúsculas; nasce com `status=ACTIVE`; e-mail duplicado (mesmo com outra caixa): 409 (`EMPLOYEE_EMAIL_ALREADY_IN_USE`); `departmentId`/`positionId` inexistente: 422 (`DEPARTMENT_NOT_FOUND`/`POSITION_NOT_FOUND`); criação gera `EmployeeCreatedEvent` no outbox.
+**Colaboradores** — `name`, `email` obrigatórios (400 se ausentes/brancos); `name` até 150 chars; `email` validado e normalizado em minúsculas; nasce com `status=ACTIVE`; e-mail duplicado (mesmo com outra caixa): 409 (`EMPLOYEE_EMAIL_ALREADY_IN_USE`); criação gera `EmployeeCreatedEvent` no outbox. Departamento/cargo são referenciados por id **ou** por nome (REQ-16, aditivo — ver seção "Criar colaborador por nome" abaixo): `departmentId`/`positionId` inexistente: 422 (`DEPARTMENT_NOT_FOUND`/`POSITION_NOT_FOUND`); nem id nem nome informado: 400 (`DEPARTMENT_REFERENCE_REQUIRED`/`POSITION_REFERENCE_REQUIRED`); `positionTitle` sem `positionLevel`: 400 (`POSITION_LEVEL_REQUIRED`).
 
 **Listar/buscar/inativar** — listagem paginada base zero, ordenada por `createdAt` e `id` (`size` entre 1 e 100); `search` sem `department`: 400 (`DEPARTMENT_FILTER_REQUIRED`); departamento sem colaboradores ou inexistente: 200 com lista vazia; `DELETE` inativa e gera `EmployeeStatusChangedEvent`; id inexistente: 404 (`EMPLOYEE_NOT_FOUND`); colaborador já inativo: 204 sem novo evento.
 
@@ -150,6 +150,8 @@ Location: /api/v1/positions/9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
 
 ### 3. Criar colaborador
 
+> ℹ️ `departmentId`/`positionId` continuam funcionando exatamente como antes. **Alternativa aditiva (REQ-16)**: se você não tiver os ids em mãos, pode enviar `departmentName` (nome é único) e `positionTitle` + `positionLevel` **juntos** (título sozinho não é único no schema — pode haver "Analista de RH" `JUNIOR` e `PLENO`). Quando o id vier preenchido, ele tem prioridade sobre o nome. Ainda não existe `GET /api/v1/departments`/`GET /api/v1/positions` para listar esses recursos; o `Location` da criação (passos 1 e 2) continua sendo a forma de obter o id, se preferir usá-lo.
+
 ```powershell
 curl.exe --location 'http://localhost:8080/api/v1/employees' `
   --header 'Content-Type: application/json' `
@@ -167,6 +169,29 @@ curl.exe --location 'http://localhost:8080/api/v1/employees' `
 HTTP/1.1 201
 Location: /api/v1/employees/55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f
 ```
+
+### 3b. Criar colaborador por nome (sem ids)
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees' `
+  --header 'Content-Type: application/json' `
+  --data '{
+    "name": "Ana Souza",
+    "email": "ana.souza@example.com",
+    "departmentName": "RH",
+    "positionTitle": "Analista de RH",
+    "positionLevel": "PLENO"
+  }' -i
+```
+
+**Resposta** `201 Created` — mesmo resultado do exemplo anterior, resolvido internamente por nome.
+
+| Erro | Quando |
+|---|---|
+| `422 DEPARTMENT_NOT_FOUND` / `POSITION_NOT_FOUND` | nome informado não existe (mesmo código usado para id inexistente) |
+| `400 DEPARTMENT_REFERENCE_REQUIRED` | nem `departmentId` nem `departmentName` informados |
+| `400 POSITION_REFERENCE_REQUIRED` | nem `positionId` nem `positionTitle` informados |
+| `400 POSITION_LEVEL_REQUIRED` | `positionTitle` enviado sem `positionLevel` |
 
 ### 4. Listar colaboradores (paginado)
 

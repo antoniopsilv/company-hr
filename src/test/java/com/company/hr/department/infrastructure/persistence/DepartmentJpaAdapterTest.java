@@ -74,4 +74,18 @@ class DepartmentJpaAdapterTest {
         assertThatThrownBy(() -> departments.save(Department.create(DepartmentId.generate(), "RH", "CC-999")))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    @DisplayName("REQ-16: Given departamento salvo, When buscado por nome, Then devolve o departamento; nome inexistente devolve vazio")
+    void buscaPorNome() {
+        // Given
+        departments.save(Department.create(DepartmentId.generate(), "Financeiro", "CC-200"));
+        em.flush();
+        em.clear();
+
+        // When / Then
+        assertThat(departments.findByName("Financeiro")).hasValueSatisfying(
+                found -> assertThat(found.costCenterCode()).isEqualTo("CC-200"));
+        assertThat(departments.findByName("Jurídico")).isEmpty();
+    }
 }

@@ -33,6 +33,11 @@ public class DepartmentJpaAdapter implements DepartmentRepository {
         return jpa.existsByName(name);
     }
 
+    @Override
+    public Optional<Department> findByName(String name) {
+        return jpa.findByName(name).map(DepartmentJpaAdapter::toDomain);
+    }
+
     private static DepartmentJpaEntity toEntity(Department department) {
         return new DepartmentJpaEntity(department.id().value(), department.name(), department.costCenterCode());
     }
