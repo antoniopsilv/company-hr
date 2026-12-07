@@ -66,5 +66,10 @@ class CreatePositionUseCaseTest {
         public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
             return items.stream().filter(p -> p.title().equals(title) && p.level() == level).findFirst();
         }
+
+        @Override
+        public List<Position> findByIds(List<PositionId> ids) {
+            return items.stream().filter(p -> ids.contains(p.id())).toList();
+        }
     }
 }

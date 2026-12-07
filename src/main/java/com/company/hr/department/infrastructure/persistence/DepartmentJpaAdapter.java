@@ -1,5 +1,6 @@
 package com.company.hr.department.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
@@ -36,6 +37,12 @@ public class DepartmentJpaAdapter implements DepartmentRepository {
     @Override
     public Optional<Department> findByName(String name) {
         return jpa.findByName(name).map(DepartmentJpaAdapter::toDomain);
+    }
+
+    @Override
+    public List<Department> findByIds(List<DepartmentId> ids) {
+        var rawIds = ids.stream().map(DepartmentId::value).toList();
+        return jpa.findAllById(rawIds).stream().map(DepartmentJpaAdapter::toDomain).toList();
     }
 
     private static DepartmentJpaEntity toEntity(Department department) {

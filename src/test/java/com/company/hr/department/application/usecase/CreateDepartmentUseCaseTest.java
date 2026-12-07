@@ -70,5 +70,10 @@ class CreateDepartmentUseCaseTest {
         public Optional<Department> findByName(String name) {
             return items.stream().filter(d -> d.name().equals(name)).findFirst();
         }
+
+        @Override
+        public List<Department> findByIds(List<DepartmentId> ids) {
+            return items.stream().filter(d -> ids.contains(d.id())).toList();
+        }
     }
 }

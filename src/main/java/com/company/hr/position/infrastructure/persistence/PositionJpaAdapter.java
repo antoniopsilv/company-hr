@@ -1,5 +1,6 @@
 package com.company.hr.position.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
@@ -32,6 +33,12 @@ public class PositionJpaAdapter implements PositionRepository {
     @Override
     public Optional<Position> findByTitleAndLevel(String title, PositionLevel level) {
         return jpa.findByTitleAndLevel(title, level).map(PositionJpaAdapter::toDomain);
+    }
+
+    @Override
+    public List<Position> findByIds(List<PositionId> ids) {
+        var rawIds = ids.stream().map(PositionId::value).toList();
+        return jpa.findAllById(rawIds).stream().map(PositionJpaAdapter::toDomain).toList();
     }
 
     private static PositionJpaEntity toEntity(Position position) {

@@ -103,7 +103,7 @@ Imagem: `Dockerfile` multi-stage (build com JDK 21 e `mvnw`, execução em JRE 2
 
 **Colaboradores** — `name`, `email` obrigatórios (400 se ausentes/brancos); `name` até 150 chars; `email` validado e normalizado em minúsculas; nasce com `status=ACTIVE`; e-mail duplicado (mesmo com outra caixa): 409 (`EMPLOYEE_EMAIL_ALREADY_IN_USE`); criação gera `EmployeeCreatedEvent` no outbox. Departamento/cargo são referenciados por id **ou** por nome (REQ-16, aditivo — ver seção "Criar colaborador por nome" abaixo): `departmentId`/`positionId` inexistente: 422 (`DEPARTMENT_NOT_FOUND`/`POSITION_NOT_FOUND`); nem id nem nome informado: 400 (`DEPARTMENT_REFERENCE_REQUIRED`/`POSITION_REFERENCE_REQUIRED`); `positionTitle` sem `positionLevel`: 400 (`POSITION_LEVEL_REQUIRED`).
 
-**Listar/buscar/inativar** — listagem paginada base zero, ordenada por `createdAt` e `id` (`size` entre 1 e 100); `search` sem `department`: 400 (`DEPARTMENT_FILTER_REQUIRED`); departamento sem colaboradores ou inexistente: 200 com lista vazia; `DELETE` inativa e gera `EmployeeStatusChangedEvent`; id inexistente: 404 (`EMPLOYEE_NOT_FOUND`); colaborador já inativo: 204 sem novo evento.
+**Listar/buscar/inativar** — listagem paginada base zero, ordenada por `createdAt` e `id` (`size` entre 1 e 100); listagem e busca trazem também `departmentName`, `positionTitle` e `positionLevel` já resolvidos (REQ-17, aditivo; ids continuam presentes); `search` sem `department`: 400 (`DEPARTMENT_FILTER_REQUIRED`); departamento sem colaboradores ou inexistente: 200 com lista vazia; `DELETE` inativa e gera `EmployeeStatusChangedEvent`; id inexistente: 404 (`EMPLOYEE_NOT_FOUND`); colaborador já inativo: 204 sem novo evento.
 
 Todas as respostas de erro seguem o padrão `ProblemDetail` (RFC 7807).
 </details>
@@ -111,6 +111,8 @@ Todas as respostas de erro seguem o padrão `ProblemDetail` (RFC 7807).
 ## Exemplos de chamadas
 
 > No PowerShell, use `curl.exe` (não o alias `curl`) e **aspas duplas sem escape dentro de aspas simples** no `--data` — escapar com `\"` quebra o JSON e é a causa mais comum de falha. Os blocos abaixo funcionam tanto no PowerShell quanto no Bash/macOS/Linux (ajuste só a quebra de linha: `` ` `` no PowerShell, `\` no Bash).
+>
+> A flag `-i` no final de alguns comandos inclui os **headers** da resposta HTTP na saída (status, `Location` etc.), além do corpo. É assim que você pega o `id` do recurso criado (endpoints de criação devolvem `201` sem corpo, só com `Location`).
 
 ### 1. Criar departamento
 
@@ -148,29 +150,9 @@ HTTP/1.1 201
 Location: /api/v1/positions/9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
 ```
 
-### 3. Criar colaborador
+### 3. Criar colaborador (por nome — recomendado)
 
-> ℹ️ `departmentId`/`positionId` continuam funcionando exatamente como antes. **Alternativa aditiva (REQ-16)**: se você não tiver os ids em mãos, pode enviar `departmentName` (nome é único) e `positionTitle` + `positionLevel` **juntos** (título sozinho não é único no schema — pode haver "Analista de RH" `JUNIOR` e `PLENO`). Quando o id vier preenchido, ele tem prioridade sobre o nome. Ainda não existe `GET /api/v1/departments`/`GET /api/v1/positions` para listar esses recursos; o `Location` da criação (passos 1 e 2) continua sendo a forma de obter o id, se preferir usá-lo.
-
-```powershell
-curl.exe --location 'http://localhost:8080/api/v1/employees' `
-  --header 'Content-Type: application/json' `
-  --data '{
-    "name": "Ana Souza",
-    "email": "ana.souza@example.com",
-    "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
-    "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
-  }' -i
-```
-
-**Resposta** `201 Created`:
-
-```http
-HTTP/1.1 201
-Location: /api/v1/employees/55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f
-```
-
-### 3b. Criar colaborador por nome (sem ids)
+> ℹ️ Como ainda não existe `GET /api/v1/departments`/`GET /api/v1/positions` para listar esses recursos, a forma mais simples de criar um colaborador é referenciar o departamento e o cargo **pelo nome**, sem precisar guardar nenhum id (REQ-16, aditivo). `departmentName` funciona sozinho (nome é único); `positionTitle` precisa vir **junto** com `positionLevel`, porque título sozinho não é único no schema (pode haver "Analista de RH" `JUNIOR` e `PLENO`).
 
 ```powershell
 curl.exe --location 'http://localhost:8080/api/v1/employees' `
@@ -184,14 +166,36 @@ curl.exe --location 'http://localhost:8080/api/v1/employees' `
   }' -i
 ```
 
-**Resposta** `201 Created` — mesmo resultado do exemplo anterior, resolvido internamente por nome.
+**Resposta** `201 Created`:
+
+```http
+HTTP/1.1 201
+Location: /api/v1/employees/55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f
+```
 
 | Erro | Quando |
 |---|---|
-| `422 DEPARTMENT_NOT_FOUND` / `POSITION_NOT_FOUND` | nome informado não existe (mesmo código usado para id inexistente) |
+| `422 DEPARTMENT_NOT_FOUND` / `POSITION_NOT_FOUND` | nome informado não existe |
 | `400 DEPARTMENT_REFERENCE_REQUIRED` | nem `departmentId` nem `departmentName` informados |
 | `400 POSITION_REFERENCE_REQUIRED` | nem `positionId` nem `positionTitle` informados |
 | `400 POSITION_LEVEL_REQUIRED` | `positionTitle` enviado sem `positionLevel` |
+
+### 3b. Criar colaborador por id (forma original, REQ-03)
+
+> Se você já tem os ids em mãos (por exemplo, guardados do `Location` dos passos 1 e 2), pode usá-los diretamente. Quando o id vier preenchido, ele tem prioridade sobre o nome.
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees' `
+  --header 'Content-Type: application/json' `
+  --data '{
+    "name": "Ana Souza",
+    "email": "ana.souza@example.com",
+    "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
+    "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
+  }' -i
+```
+
+**Resposta** `201 Created` — mesmo resultado do exemplo anterior.
 
 ### 4. Listar colaboradores (paginado)
 
@@ -209,7 +213,10 @@ curl.exe --location 'http://localhost:8080/api/v1/employees?page=0&size=20'
       "name": "Ana Souza",
       "email": "ana.souza@example.com",
       "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
+      "departmentName": "RH",
       "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "positionTitle": "Analista de RH",
+      "positionLevel": "PLENO",
       "status": "ACTIVE",
       "createdAt": "2026-01-10T12:00:00Z"
     }

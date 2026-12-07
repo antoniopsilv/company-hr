@@ -311,6 +311,11 @@ class CreateEmployeeUseCaseTest {
         public Optional<Department> findByName(String name) {
             return items.stream().filter(d -> d.name().equals(name)).findFirst();
         }
+
+        @Override
+        public List<Department> findByIds(List<DepartmentId> ids) {
+            return items.stream().filter(d -> ids.contains(d.id())).toList();
+        }
     }
 
     static final class InMemoryPositionRepository implements PositionRepository {
@@ -331,6 +336,11 @@ class CreateEmployeeUseCaseTest {
             return items.stream()
                     .filter(p -> p.title().equals(title) && p.level() == level)
                     .findFirst();
+        }
+
+        @Override
+        public List<Position> findByIds(List<PositionId> ids) {
+            return items.stream().filter(p -> ids.contains(p.id())).toList();
         }
     }
 

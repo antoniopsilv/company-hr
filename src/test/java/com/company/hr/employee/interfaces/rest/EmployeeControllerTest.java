@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.company.hr.employee.application.command.CreateEmployeeCommand;
 import com.company.hr.employee.application.command.InactivateEmployeeCommand;
 import com.company.hr.employee.application.exception.EmployeeNotFoundException;
+import com.company.hr.employee.application.query.EmployeeView;
 import com.company.hr.employee.application.query.ListEmployeesQuery;
 import com.company.hr.employee.application.query.SearchEmployeesQuery;
 import com.company.hr.employee.application.usecase.CreateEmployeeUseCase;
@@ -40,7 +41,6 @@ import com.company.hr.employee.application.usecase.ListEmployeesUseCase;
 import com.company.hr.employee.application.usecase.SearchEmployeesUseCase;
 import com.company.hr.employee.domain.EmailAlreadyInUseException;
 import com.company.hr.employee.domain.Email;
-import com.company.hr.employee.domain.Employee;
 import com.company.hr.employee.domain.EmployeeId;
 import com.company.hr.employee.domain.EmployeeStatus;
 import com.company.hr.employee.infrastructure.config.EmployeeConfig;
@@ -181,10 +181,15 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(5))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(2))
-                .andExpect(jsonPath("$.content[0].id").value(employee.id().value().toString()))
+                .andExpect(jsonPath("$.content[0].id").value(employee.id().toString()))
                 .andExpect(jsonPath("$.content[0].email").value("ana@example.com"))
                 .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
-                .andExpect(jsonPath("$.content[0].createdAt").value("2026-01-10T12:00:00Z"));
+                .andExpect(jsonPath("$.content[0].createdAt").value("2026-01-10T12:00:00Z"))
+                .andExpect(jsonPath("$.content[0].departmentId").value(departmentId.toString()))
+                .andExpect(jsonPath("$.content[0].departmentName").value("RH"))
+                .andExpect(jsonPath("$.content[0].positionId").value(positionId.toString()))
+                .andExpect(jsonPath("$.content[0].positionTitle").value("Analista"))
+                .andExpect(jsonPath("$.content[0].positionLevel").value("PLENO"));
     }
 
     @Test
@@ -217,7 +222,10 @@ class EmployeeControllerTest {
         mvc.perform(get("/api/v1/employees/search").param("department", "RH"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].name").value("Ana Souza"));
+                .andExpect(jsonPath("$[0].name").value("Ana Souza"))
+                .andExpect(jsonPath("$[0].departmentName").value("RH"))
+                .andExpect(jsonPath("$[0].positionTitle").value("Analista"))
+                .andExpect(jsonPath("$[0].positionLevel").value("PLENO"));
     }
 
     @Test
@@ -291,8 +299,8 @@ class EmployeeControllerTest {
                 + "\",\"positionId\":\"" + positionId + "\"}";
     }
 
-    private Employee employee(String name, String email) {
-        return Employee.reconstitute(EmployeeId.generate(), name, new Email(email), departmentId, positionId,
-                EmployeeStatus.ACTIVE, CREATED);
+    private EmployeeView employee(String name, String email) {
+        return new EmployeeView(UUID.randomUUID(), name, email, departmentId, "RH",
+                positionId, "Analista", "PLENO", EmployeeStatus.ACTIVE, CREATED);
     }
 }
