@@ -8,7 +8,7 @@
 
 ### Ferramentas e modelos
 | Ferramenta | Uso | Por quê |
-|---|---|---|
+| ---|---|---|
 | IDE STS (Spring Tools) / JetBrains | Desenvolvimento e execução | Já conhecidas; integração com Spring |
 | Claude (chat) | Sugestão inicial de stack e arquitetura | Aceleração do desenho inicial |
 | GitHub Copilot (agente) | Criação do kit e implementação por tasks | Opera no workspace com ferramentas de edição e terminal |
