@@ -158,3 +158,5 @@ if ($script:failures.Count -gt 0) {
     exit 1
 }
 Write-Output "Guardrails OK ($($script:passed) verificacoes)"
+exit 0   # $LASTEXITCODE herdado dos scripts filhos (esperado 1 nos casos negativos) nao pode vazar como codigo de saida
+
