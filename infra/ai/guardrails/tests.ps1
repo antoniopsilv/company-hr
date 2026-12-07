@@ -158,3 +158,4 @@ if ($script:failures.Count -gt 0) {
     exit 1
 }
 Write-Output "Guardrails OK ($($script:passed) verificacoes)"
+exit 0
