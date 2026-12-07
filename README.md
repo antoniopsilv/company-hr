@@ -3,7 +3,6 @@
 Serviço de gestão de colaboradores, departamentos e cargos do time de Gente & Gestão. Eventos de domínio são publicados de forma confiável via Transactional Outbox e Kafka.
 
 ## Arquitetura
-
 Arquitetura hexagonal por módulo (`employee`, `department`, `position`), com DDD (agregados, value objects, serviços de domínio). Ver `docs/adr/0001-hexagonal-ddd.md`.
 
 ```
