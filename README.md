@@ -110,13 +110,137 @@ Todas as respostas de erro seguem o padrão `ProblemDetail` (RFC 7807).
 
 ## Exemplos de chamadas
 
+> No PowerShell, use `curl.exe` (não o alias `curl`) e **aspas duplas sem escape dentro de aspas simples** no `--data` — escapar com `\"` quebra o JSON e é a causa mais comum de falha. Os blocos abaixo funcionam tanto no PowerShell quanto no Bash/macOS/Linux (ajuste só a quebra de linha: `` ` `` no PowerShell, `\` no Bash).
+
+### 1. Criar departamento
+
 ```powershell
-curl.exe -s -X POST http://localhost:8080/api/v1/departments -H "Content-Type: application/json" -d '{\"name\":\"RH\",\"costCenterCode\":\"CC-100\"}' -i
-curl.exe -s -X POST http://localhost:8080/api/v1/positions -H "Content-Type: application/json" -d '{\"title\":\"Analista\",\"level\":\"pleno\"}' -i
-curl.exe -s -X POST http://localhost:8080/api/v1/employees -H "Content-Type: application/json" -d '{\"name\":\"Ana Souza\",\"email\":\"ana@example.com\",\"departmentId\":\"<id>\",\"positionId\":\"<id>\"}' -i
-curl.exe -s "http://localhost:8080/api/v1/employees?page=0&size=20"
-curl.exe -s "http://localhost:8080/api/v1/employees/search?department=RH"
-curl.exe -s -X DELETE http://localhost:8080/api/v1/employees/<id> -i
+curl.exe --location 'http://localhost:8080/api/v1/departments' `
+  --header 'Content-Type: application/json' `
+  --data '{
+    "name": "RH",
+    "costCenterCode": "CC-100"
+  }' -i
+```
+
+**Resposta** `201 Created` (sem corpo; o id vem no header):
+
+```http
+HTTP/1.1 201
+Location: /api/v1/departments/3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10
+```
+
+### 2. Criar cargo
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/positions' `
+  --header 'Content-Type: application/json' `
+  --data '{
+    "title": "Analista de RH",
+    "level": "PLENO"
+  }' -i
+```
+
+**Resposta** `201 Created`:
+
+```http
+HTTP/1.1 201
+Location: /api/v1/positions/9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+```
+
+### 3. Criar colaborador
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees' `
+  --header 'Content-Type: application/json' `
+  --data '{
+    "name": "Ana Souza",
+    "email": "ana.souza@example.com",
+    "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
+    "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
+  }' -i
+```
+
+**Resposta** `201 Created`:
+
+```http
+HTTP/1.1 201
+Location: /api/v1/employees/55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f
+```
+
+### 4. Listar colaboradores (paginado)
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees?page=0&size=20'
+```
+
+**Resposta** `200 OK`:
+
+```json
+{
+  "content": [
+    {
+      "id": "55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f",
+      "name": "Ana Souza",
+      "email": "ana.souza@example.com",
+      "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
+      "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "status": "ACTIVE",
+      "createdAt": "2026-01-10T12:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1
+}
+```
+
+### 5. Buscar colaboradores por departamento
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees/search?department=RH'
+```
+
+**Resposta** `200 OK` (lista, vazia se o departamento não tiver colaboradores):
+
+```json
+[
+  {
+    "id": "55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f",
+    "name": "Ana Souza",
+    "email": "ana.souza@example.com",
+    "departmentId": "3f1c9e2a-7b3b-4b7a-9c1d-6a2f6e0b1a10",
+    "positionId": "9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+    "status": "ACTIVE",
+    "createdAt": "2026-01-10T12:00:00Z"
+  }
+]
+```
+
+### 6. Inativar colaborador
+
+```powershell
+curl.exe --location --request DELETE 'http://localhost:8080/api/v1/employees/55e9e6a0-1234-4abc-9def-0a1b2c3d4e5f' -i
+```
+
+**Resposta** `204 No Content` (id inexistente devolve `404`; repetir a chamada também devolve `204`, sem novo evento).
+
+### Exemplo de erro (`ProblemDetail`, RFC 7807)
+
+```powershell
+curl.exe --location 'http://localhost:8080/api/v1/employees/search' -i
+```
+
+**Resposta** `400 Bad Request`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "O parâmetro 'department' é obrigatório",
+  "code": "DEPARTMENT_FILTER_REQUIRED"
+}
 ```
 
 O `id` de cada recurso vem no cabeçalho `Location` da resposta `201`. Script de fumaça pronto com toda a sequência (sucesso e erro): `.\smoke-demo.ps1`.
